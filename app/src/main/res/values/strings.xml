@@ -326,4 +326,50 @@
     <string name="pikmin_bloom_open_japanese">Pikmin Bloom を開く</string>
     <string name="rail_app_name">LiveStatus</string>
     <string name="brand_warning_dismiss">關閉品牌提示</string>
+
+    <string name="app_category_limited">期間限定</string>
+    <string name="election_card_name">2026 縣市長開票</string>
+    <string name="election_card_title">關注你所在縣市的開票進度</string>
+    <string name="election_card_description">只顯示目前票數最高的兩位候選人、票數差距與已完成投開票所比例。</string>
+    <string name="election_source_pending">尚未開放：官方即時資料來源仍待驗證，目前無法啟用追蹤。</string>
+    <string name="election_select_county">選擇縣市</string>
+    <string name="election_selected_county">追蹤縣市：%1$s</string>
+    <string name="election_county_dialog">選擇一個縣市</string>
+    <string name="election_close">關閉</string>
+    <string name="election_preview">預覽模擬開票通知</string>
+    <string name="election_preview_description">僅 Debug 版提供；虛構票數，不連網，通知於一分鐘後自動移除。</string>
+    <string name="election_preview_permission">請先在設定中允許通知，並選擇縣市。</string>
+    <string name="election_clear_preview">清除模擬通知</string>
+    <string name="election_simulation_title">模擬資料 · %1$s長開票</string>
+    <string name="election_candidate_line">%1$s　%2$s 票</string>
+    <string name="election_gap">差距 %1$s 票</string>
+    <string name="election_tied">目前同票</string>
+    <string name="election_station_progress">已完成投開票所 %1$d%%</string>
+    <string name="election_updated_at">更新於 %1$s</string>
+    <string name="election_waiting">等待開票資料</string>
+    <string name="election_simulated_candidate_a">候選人甲（模擬）</string>
+    <string name="election_simulated_candidate_b">候選人乙（模擬）</string>
+    <string-array name="election_counties">
+        <item>臺北市</item><item>新北市</item><item>桃園市</item><item>臺中市</item><item>臺南市</item><item>高雄市</item>
+        <item>基隆市</item><item>新竹市</item><item>嘉義市</item><item>新竹縣</item><item>苗栗縣</item><item>彰化縣</item>
+        <item>南投縣</item><item>雲林縣</item><item>嘉義縣</item><item>屏東縣</item><item>宜蘭縣</item><item>花蓮縣</item>
+        <item>臺東縣</item><item>澎湖縣</item><item>金門縣</item><item>連江縣</item>
+    </string-array>
+    <string name="election_tracking_title">%1$s長 · %2$s</string>
+    <string name="election_tracking_idle">尚未開始追蹤</string>
+    <string name="election_tracking_starting">正在取得開票資料</string>
+    <string name="election_tracking_live">開票追蹤中</string>
+    <string name="election_tracking_retrying">更新失敗，正在重試；票數為最後成功資料</string>
+    <string name="election_tracking_completed">開票完成，已停止更新</string>
+    <string name="election_tracking_paused">追蹤已暫停，請開啟 App 手動繼續</string>
+    <string name="election_tracking_stale">資料已超過三分鐘未更新</string>
+    <string name="election_tracking_stop">停止追蹤</string>
+    <string name="election_simulated_candidate_c">候選人丙（模擬）</string>
+    <string name="election_tracking_simulation">模擬資料 · %1$s</string>
+    <string name="election_tracking_simulate_start">模擬背景開票追蹤</string>
+    <string name="election_tracking_simulate_description">僅 Debug 版：每五秒更新虛構票數，包含斷線重試、前兩名更替與完成。可離開 App 或鎖屏測試。</string>
+    <string name="election_tracking_simulate_resume">繼續模擬背景追蹤</string>
+    <string name="election_channel_live_name">選舉開票即時更新</string>
+    <string name="election_chip_waiting">待開票</string>
+    <string name="election_chip_tied">同票</string>
 </resources>

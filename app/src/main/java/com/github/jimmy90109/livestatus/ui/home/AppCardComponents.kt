@@ -74,6 +74,7 @@ internal fun AppCard(
     interactionEnabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
     showEnabledSwitch: Boolean = true,
+    enabledSwitchInteractionEnabled: Boolean = interactionEnabled,
     usePackageIcon: Boolean = true,
     cardColor: Color,
     labelColor: Color,
@@ -132,7 +133,7 @@ internal fun AppCard(
                 Switch(
                     checked = enabled,
                     onCheckedChange = rememberHapticToggleAction(onEnabledChange),
-                    enabled = interactionEnabled,
+                    enabled = enabledSwitchInteractionEnabled,
                     modifier = Modifier.padding(start = 12.dp),
                 )
             } else if (!installed) {

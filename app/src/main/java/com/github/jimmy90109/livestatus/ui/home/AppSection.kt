@@ -107,8 +107,8 @@ internal fun AppsSection(
     val pagerState = uiState.pager
     val coroutineScope = rememberCoroutineScope()
     val tabTransitionProgress = remember { Animatable(1f) }
-    var tabTransitionFromPage by remember { mutableIntStateOf(CATEGORY_TRANSIT_CODE) }
-    var tabTransitionToPage by remember { mutableIntStateOf(CATEGORY_TRANSIT_CODE) }
+    var tabTransitionFromPage by remember { mutableIntStateOf(CATEGORY_LIMITED) }
+    var tabTransitionToPage by remember { mutableIntStateOf(CATEGORY_LIMITED) }
     var tabTransitionActive by remember { mutableStateOf(false) }
     var pageTransitionActive by remember { mutableStateOf(false) }
     var pageAnimationJob by remember { mutableStateOf<Job?>(null) }
@@ -251,6 +251,7 @@ internal fun AppsSection(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (page) {
+                    CATEGORY_LIMITED -> ElectionCard(notificationPermission = status.notificationPermission)
                     CATEGORY_DELIVERY -> {
                         UberEatsCard(
                             installed = status.uberEatsInstalled,
