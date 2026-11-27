@@ -18,15 +18,15 @@ data class LiveStatusPayload(
 )
 
 data class LiveStatusTimer(
-    val state: ClockTimerState,
+    val state: TimerState,
     val endElapsedRealtimeMillis: Long? = null,
     val remainingMillis: Long? = null,
-    val language: ClockTimerLanguage = ClockTimerLanguage.ENGLISH,
+    val language: TimerLanguage = TimerLanguage.ENGLISH,
 ) {
     init {
         require(
-            (state == ClockTimerState.RUNNING && endElapsedRealtimeMillis != null && remainingMillis == null) ||
-                (state == ClockTimerState.PAUSED && remainingMillis != null && endElapsedRealtimeMillis == null),
+            (state == TimerState.RUNNING && endElapsedRealtimeMillis != null && remainingMillis == null) ||
+                (state == TimerState.PAUSED && remainingMillis != null && endElapsedRealtimeMillis == null),
         ) { "Running timers need an end time; paused timers need a remaining duration." }
     }
 }

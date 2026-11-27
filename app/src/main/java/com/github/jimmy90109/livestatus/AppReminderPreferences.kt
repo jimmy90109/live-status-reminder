@@ -18,7 +18,6 @@ object AppReminderPreferences {
     enum class App(internal val preferenceKey: String) {
         GENERIC_PROGRESS("generic_progress_enabled"),
         MEDIA_PLAYBACK("media_playback_enabled"),
-        CLOCK("clock_enabled"),
         IPASS("ipass_enabled"),
         TAIWAN_PAY("taiwan_pay_enabled"),
         YOUBIKE("you_bike_enabled"),
@@ -32,7 +31,6 @@ object AppReminderPreferences {
         HEVY("hevy_enabled"),
         STRAVA("strava_enabled"),
         CITYMAPPER("citymapper_enabled"),
-        TAIPEI_METRO_GO("taipei_metro_go_enabled"),
         TEXPRESS("texpress_enabled"),
         DISCORD_VOICE("discord_voice_enabled"),
         TEAMS_CALL("teams_call_enabled"),

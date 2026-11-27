@@ -66,14 +66,12 @@ import kotlinx.coroutines.launch
 
 private enum class DebugTarget(val appName: String) {
     TAIWAN_PAY("台灣 Pay"),
-    CLOCK("Clock"),
     YOU_BIKE("YouBike"),
     TAIWAN_TAXI("55688"),
     UBER("Uber"),
     BOLT("Bolt"),
     LINE("LINE"),
     CITYMAPPER("Citymapper"),
-    TAIPEI_METRO_GO("台北捷運 GO"),
     FOODPANDA("foodpanda"),
     MCDONALDS("McDonald's"),
     UBER_EATS("Uber Eats"),
@@ -182,15 +180,12 @@ internal fun MainScreen(
                     appName = currentDebugTarget.appName,
                     payloadsFlow = when (currentDebugTarget) {
                         DebugTarget.TAIWAN_PAY -> NotificationDebugPayloadStore.taiwanPayPayloads
-                        DebugTarget.CLOCK -> NotificationDebugPayloadStore.clockPayloads
                         DebugTarget.YOU_BIKE -> NotificationDebugPayloadStore.youBikePayloads
                         DebugTarget.TAIWAN_TAXI -> NotificationDebugPayloadStore.taiwanTaxiPayloads
                         DebugTarget.UBER -> NotificationDebugPayloadStore.uberPayloads
                         DebugTarget.BOLT -> NotificationDebugPayloadStore.boltPayloads
                         DebugTarget.LINE -> NotificationDebugPayloadStore.linePayloads
                         DebugTarget.CITYMAPPER -> NotificationDebugPayloadStore.citymapperPayloads
-                        DebugTarget.TAIPEI_METRO_GO ->
-                            NotificationDebugPayloadStore.taipeiMetroGoPayloads
                         DebugTarget.FOODPANDA -> NotificationDebugPayloadStore.foodpandaPayloads
                         DebugTarget.MCDONALDS -> NotificationDebugPayloadStore.mcDonaldsPayloads
                         DebugTarget.UBER_EATS -> NotificationDebugPayloadStore.uberEatsPayloads
@@ -205,14 +200,12 @@ internal fun MainScreen(
                     },
                     cardColor = when (currentDebugTarget) {
                         DebugTarget.TAIWAN_PAY -> colors.taiwanPayContainer
-                        DebugTarget.CLOCK -> colors.clockContainer
                         DebugTarget.YOU_BIKE -> colors.youBikeContainer
                         DebugTarget.TAIWAN_TAXI -> colors.taiwanTaxiContainer
                         DebugTarget.UBER -> colors.commonContainer
                         DebugTarget.BOLT -> colors.boltContainer
                         DebugTarget.LINE -> colors.boltContainer
                         DebugTarget.CITYMAPPER -> colors.citymapperContainer
-                        DebugTarget.TAIPEI_METRO_GO -> colors.taipeiMetroGoContainer
                         DebugTarget.FOODPANDA -> colors.foodpandaContainer
                         DebugTarget.MCDONALDS -> colors.mcDonaldsContainer
                         DebugTarget.UBER_EATS -> colors.uberEatsContainer
@@ -226,14 +219,12 @@ internal fun MainScreen(
                     },
                     actionColor = when (currentDebugTarget) {
                         DebugTarget.TAIWAN_PAY -> colors.taiwanPayPrimary
-                        DebugTarget.CLOCK -> colors.onSurface
                         DebugTarget.YOU_BIKE -> colors.youBikeText
                         DebugTarget.TAIWAN_TAXI -> colors.taiwanTaxiText
                         DebugTarget.UBER -> colors.onSurface
                         DebugTarget.BOLT -> colors.boltText
                         DebugTarget.LINE -> colors.boltText
                         DebugTarget.CITYMAPPER -> colors.citymapperText
-                        DebugTarget.TAIPEI_METRO_GO -> colors.taipeiMetroGoText
                         DebugTarget.FOODPANDA -> colors.foodpandaText
                         DebugTarget.MCDONALDS -> colors.mcDonaldsText
                         DebugTarget.UBER_EATS -> colors.uberEatsText
@@ -253,15 +244,12 @@ internal fun MainScreen(
                     onClear = {
                         when (currentDebugTarget) {
                             DebugTarget.TAIWAN_PAY -> NotificationDebugPayloadStore.clearTaiwanPay()
-                            DebugTarget.CLOCK -> NotificationDebugPayloadStore.clearClock()
                             DebugTarget.YOU_BIKE -> NotificationDebugPayloadStore.clearYouBike()
                             DebugTarget.TAIWAN_TAXI -> NotificationDebugPayloadStore.clearTaiwanTaxi()
                             DebugTarget.UBER -> NotificationDebugPayloadStore.clearUber()
                             DebugTarget.BOLT -> NotificationDebugPayloadStore.clearBolt()
                             DebugTarget.LINE -> NotificationDebugPayloadStore.clearLine()
                             DebugTarget.CITYMAPPER -> NotificationDebugPayloadStore.clearCitymapper()
-                            DebugTarget.TAIPEI_METRO_GO ->
-                                NotificationDebugPayloadStore.clearTaipeiMetroGo()
                             DebugTarget.FOODPANDA -> NotificationDebugPayloadStore.clearFoodpanda()
                             DebugTarget.MCDONALDS -> NotificationDebugPayloadStore.clearMcDonalds()
                             DebugTarget.UBER_EATS -> NotificationDebugPayloadStore.clearUberEats()
@@ -344,7 +332,6 @@ internal fun MainScreen(
                                 onDismissBrandWarning = onDismissBrandWarning,
                                 onAppEnabledChange = onAppEnabledChange,
                                 onOpenTaiwanPayDebug = { debugTarget = DebugTarget.TAIWAN_PAY },
-                                onOpenClockDebug = { debugTarget = DebugTarget.CLOCK },
                                 onOpenYouBikeDebug = { debugTarget = DebugTarget.YOU_BIKE },
                                 onOpenFoodpandaDebug = { debugTarget = DebugTarget.FOODPANDA },
                                 onOpenMcDonaldsDebug = { debugTarget = DebugTarget.MCDONALDS },
@@ -353,9 +340,6 @@ internal fun MainScreen(
                                 onOpenBoltDebug = { debugTarget = DebugTarget.BOLT },
                                 onOpenLineDebug = { debugTarget = DebugTarget.LINE },
                                 onOpenCitymapperDebug = { debugTarget = DebugTarget.CITYMAPPER },
-                                onOpenTaipeiMetroGoDebug = {
-                                    debugTarget = DebugTarget.TAIPEI_METRO_GO
-                                },
                                 onOpenUberEatsDebug = { debugTarget = DebugTarget.UBER_EATS },
                                 onOpenYptDebug = { debugTarget = DebugTarget.YPT },
                                 onOpenHevyDebug = { debugTarget = DebugTarget.HEVY },
@@ -386,7 +370,6 @@ internal fun MainScreen(
                                 onDismissBrandWarning = onDismissBrandWarning,
                                 onAppEnabledChange = onAppEnabledChange,
                                 onOpenTaiwanPayDebug = { debugTarget = DebugTarget.TAIWAN_PAY },
-                                onOpenClockDebug = { debugTarget = DebugTarget.CLOCK },
                                 onOpenYouBikeDebug = { debugTarget = DebugTarget.YOU_BIKE },
                                 onOpenFoodpandaDebug = { debugTarget = DebugTarget.FOODPANDA },
                                 onOpenMcDonaldsDebug = { debugTarget = DebugTarget.MCDONALDS },
@@ -395,9 +378,6 @@ internal fun MainScreen(
                                 onOpenBoltDebug = { debugTarget = DebugTarget.BOLT },
                                 onOpenLineDebug = { debugTarget = DebugTarget.LINE },
                                 onOpenCitymapperDebug = { debugTarget = DebugTarget.CITYMAPPER },
-                                onOpenTaipeiMetroGoDebug = {
-                                    debugTarget = DebugTarget.TAIPEI_METRO_GO
-                                },
                                 onOpenUberEatsDebug = { debugTarget = DebugTarget.UBER_EATS },
                                 onOpenYptDebug = { debugTarget = DebugTarget.YPT },
                                 onOpenHevyDebug = { debugTarget = DebugTarget.HEVY },

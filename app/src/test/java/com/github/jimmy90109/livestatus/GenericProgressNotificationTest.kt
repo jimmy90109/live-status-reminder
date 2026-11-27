@@ -49,7 +49,7 @@ class GenericProgressNotificationTest {
     @Test
     fun dedicatedSourcePolicyReservesExistingIntegrationsOnly() {
         assertTrue(GenericProgressSourcePolicy.hasDedicatedIntegration("com.ubercab"))
-        assertTrue(
+        assertFalse(
             GenericProgressSourcePolicy.hasDedicatedIntegration("tw.com.trtc.is.android05"),
         )
         assertTrue(
@@ -57,6 +57,7 @@ class GenericProgressNotificationTest {
                 "com.google.android.apps.recorder",
             ),
         )
+        assertFalse(GenericProgressSourcePolicy.hasDedicatedIntegration("com.google.android.deskclock"))
         assertFalse(GenericProgressSourcePolicy.hasDedicatedIntegration("com.example.downloader"))
     }
 

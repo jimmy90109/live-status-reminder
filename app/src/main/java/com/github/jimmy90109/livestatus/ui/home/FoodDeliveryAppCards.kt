@@ -3,7 +3,6 @@ package com.github.jimmy90109.livestatus.ui.home
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
-import android.os.SystemClock
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -51,10 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.jimmy90109.livestatus.AppReminderPreferences
 import com.github.jimmy90109.livestatus.BuildConfig
-import com.github.jimmy90109.livestatus.ClockTimerNotificationExtractor
-import com.github.jimmy90109.livestatus.ClockTimerSource
-import com.github.jimmy90109.livestatus.ClockTimerState
-import com.github.jimmy90109.livestatus.ClockTimerUpdate
 import com.github.jimmy90109.livestatus.LiveStatusNotificationParser
 import com.github.jimmy90109.livestatus.LiveStatusReminder
 import com.github.jimmy90109.livestatus.R

@@ -31,7 +31,6 @@ import kotlinx.coroutines.launch
 import com.github.jimmy90109.livestatus.AppReminderPreferences
 import com.github.jimmy90109.livestatus.LineCallPolicy
 import com.github.jimmy90109.livestatus.BuildConfig
-import com.github.jimmy90109.livestatus.ClockTimerNotificationExtractor
 import com.github.jimmy90109.livestatus.GoogleRecorderNotificationParser
 import com.github.jimmy90109.livestatus.HevyWorkoutNotificationParser
 import com.github.jimmy90109.livestatus.LiveStatusNotificationListenerService
@@ -53,7 +52,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
         LiveStatusReminder.createChannel(this)
 
         when (intent.action) {
-            ACTION_OPEN_CLOCK -> openClock()
             ACTION_OPEN_IPASS -> openIpass()
             ACTION_OPEN_TAIWAN_PAY -> openTaiwanPay()
             ACTION_OPEN_YOU_BIKE -> openYouBike()
@@ -67,7 +65,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
             ACTION_OPEN_HEVY -> openHevy()
             ACTION_OPEN_STRAVA -> openStrava()
             ACTION_OPEN_CITYMAPPER -> openCitymapper()
-            ACTION_OPEN_TAIPEI_METRO_GO -> openTaipeiMetroGo()
             ACTION_OPEN_TEXPRESS -> openTexpress()
             ACTION_OPEN_DISCORD -> openDiscord()
             ACTION_OPEN_TEAMS -> openTeams()
@@ -123,7 +120,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
     }
 
     private fun refreshStatus() {
-        val clockInstalled = isPackageInstalled(CLOCK_PACKAGE)
         val ipassInstalled = isPackageInstalled(IPASS_PACKAGE)
         val taiwanPayInstalled = isPackageInstalled(TAIWAN_PAY_PACKAGE)
         val youBikeInstalled = isPackageInstalled(YOU_BIKE_PACKAGE)
@@ -135,7 +131,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
         val lineInstalled = lineCallSupported && isPackageInstalled(LINE_PACKAGE)
         val boltInstalled = BuildConfig.DEBUG && isPackageInstalled(BOLT_PACKAGE)
         val citymapperInstalled = isPackageInstalled(CITYMAPPER_PACKAGE)
-        val taipeiMetroGoInstalled = isPackageInstalled(TAIPEI_METRO_GO_PACKAGE)
         val texpressInstalled = isPackageInstalled(TEXPRESS_PACKAGE)
         val uberEatsInstalled = isPackageInstalled(UBER_EATS_PACKAGE)
         val pikminBloomInstalled = isPackageInstalled(PIKMIN_BLOOM_PACKAGE)
@@ -149,7 +144,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
         statusSnapshot = StatusSnapshot(
             notificationAccess = isNotificationAccessEnabled(),
             notificationPermission = canPostNotifications(),
-            clockInstalled = clockInstalled,
             ipassInstalled = ipassInstalled,
             taiwanPayInstalled = taiwanPayInstalled,
             youBikeInstalled = youBikeInstalled,
@@ -163,11 +157,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
             lineCallEnabled = AppReminderPreferences.App.LINE_CALL.isEnabled(this, lineInstalled),
             citymapperInstalled = citymapperInstalled,
             citymapperEnabled = AppReminderPreferences.App.CITYMAPPER.isEnabled(this, citymapperInstalled),
-            taipeiMetroGoInstalled = taipeiMetroGoInstalled,
-            taipeiMetroGoEnabled = AppReminderPreferences.App.TAIPEI_METRO_GO.isEnabled(
-                this,
-                taipeiMetroGoInstalled,
-            ),
             texpressInstalled = texpressInstalled,
             texpressEnabled = AppReminderPreferences.App.TEXPRESS.isEnabled(
                 this,
@@ -187,7 +176,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
             genericProgressEnabled =
                 AppReminderPreferences.App.GENERIC_PROGRESS.isEnabled(this),
             mediaPlaybackEnabled = AppReminderPreferences.App.MEDIA_PLAYBACK.isEnabled(this),
-            clockEnabled = AppReminderPreferences.App.CLOCK.isEnabled(this, clockInstalled),
             ipassEnabled = AppReminderPreferences.App.IPASS.isEnabled(this, ipassInstalled),
             taiwanPayEnabled =
                 AppReminderPreferences.App.TAIWAN_PAY.isEnabled(this, taiwanPayInstalled),
@@ -277,8 +265,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
 
     private fun openTaiwanPay() = openPackage(TAIWAN_PAY_PACKAGE, "台灣行動支付")
 
-    private fun openClock() = openPackage(CLOCK_PACKAGE, "Clock")
-
     private fun openYouBike() = openPackage(YOU_BIKE_PACKAGE, "YouBike")
 
     private fun openFoodpanda() = openPackage(FOODPANDA_PACKAGE, "foodpanda")
@@ -298,8 +284,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
     private fun openHevy() = openPackage(HEVY_PACKAGE, "Hevy")
 
     private fun openCitymapper() = openPackage(CITYMAPPER_PACKAGE, "Citymapper")
-
-    private fun openTaipeiMetroGo() = openPackage(TAIPEI_METRO_GO_PACKAGE, "台北捷運 GO")
 
     private fun openTexpress() = openPackage(TEXPRESS_PACKAGE, "T-EX 行動購票")
 
@@ -333,7 +317,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
             AppReminderPreferences.App.GENERIC_PROGRESS ->
                 LiveStatusReminder.clearAllGenericProgress(this)
             AppReminderPreferences.App.MEDIA_PLAYBACK -> LiveStatusReminder.clearMediaPlayback(this)
-            AppReminderPreferences.App.CLOCK -> LiveStatusReminder.clearClockTimer(this)
             AppReminderPreferences.App.IPASS -> LiveStatusReminder.clear(this)
             AppReminderPreferences.App.TAIWAN_PAY -> LiveStatusReminder.clearTaiwanPay(this)
             AppReminderPreferences.App.YOUBIKE -> YouBikeRideManager.clear(this)
@@ -347,8 +330,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
             AppReminderPreferences.App.HEVY -> LiveStatusReminder.clearHevyWorkout(this)
             AppReminderPreferences.App.STRAVA -> LiveStatusReminder.clearStravaRecording(this)
             AppReminderPreferences.App.CITYMAPPER -> LiveStatusReminder.clearCitymapperNavigation(this)
-            AppReminderPreferences.App.TAIPEI_METRO_GO ->
-                LiveStatusReminder.clearTaipeiMetroGo(this)
             AppReminderPreferences.App.TEXPRESS -> LiveStatusReminder.clearTexpressArrival(this)
             AppReminderPreferences.App.DISCORD_VOICE ->
                 LiveStatusReminder.clearDiscordVoice(this)
@@ -367,8 +348,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
 
     companion object {
         private const val REQUEST_NOTIFICATIONS = 7
-        private const val ACTION_OPEN_CLOCK =
-            "com.github.jimmy90109.livestatus.action.OPEN_CLOCK"
         private const val ACTION_OPEN_IPASS =
             "com.github.jimmy90109.livestatus.action.OPEN_IPASS"
         private const val ACTION_OPEN_TAIWAN_PAY =
@@ -393,8 +372,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
             "com.github.jimmy90109.livestatus.action.OPEN_HEVY"
         private const val ACTION_OPEN_CITYMAPPER =
             "com.github.jimmy90109.livestatus.action.OPEN_CITYMAPPER"
-        private const val ACTION_OPEN_TAIPEI_METRO_GO =
-            "com.github.jimmy90109.livestatus.action.OPEN_TAIPEI_METRO_GO"
         private const val ACTION_OPEN_TEXPRESS =
             "com.github.jimmy90109.livestatus.action.OPEN_TEXPRESS"
         private const val ACTION_OPEN_STRAVA =
@@ -405,7 +382,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
             "com.github.jimmy90109.livestatus.action.OPEN_TEAMS"
         private const val ACTION_OPEN_GOOGLE_RECORDER =
             "com.github.jimmy90109.livestatus.action.OPEN_GOOGLE_RECORDER"
-        private const val CLOCK_PACKAGE = ClockTimerNotificationExtractor.CLOCK_PACKAGE
         private const val IPASS_PACKAGE = "com.ipass.ipassmoney"
         private const val TAIWAN_PAY_PACKAGE = "tw.com.twmp.twhcewallet"
         private const val YOU_BIKE_PACKAGE = "tw.com.youbike.plus"
@@ -415,7 +391,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
         private const val UBER_PACKAGE = "com.ubercab"
         private const val BOLT_PACKAGE = "ee.mtakso.client"
         private const val CITYMAPPER_PACKAGE = "com.citymapper.app.release"
-        private const val TAIPEI_METRO_GO_PACKAGE = "tw.com.trtc.is.android05"
         private const val TEXPRESS_PACKAGE = "tw.com.thsrc.texpress"
         private const val UBER_EATS_PACKAGE = "com.ubercab.eats"
         private const val PIKMIN_BLOOM_PACKAGE = "com.nianticlabs.pikmin"
@@ -429,10 +404,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
             "https://jimmy90109.github.io/live-status-reminder/samsung-now-bar.html"
         private const val PRIVACY_POLICY_URL =
             "https://jimmy90109.github.io/live-status-reminder/"
-
-        @JvmStatic
-        fun createOpenClockIntent(context: Context): Intent =
-            openAppIntent(context, ACTION_OPEN_CLOCK)
 
         @JvmStatic
         fun createOpenIpassIntent(context: Context): Intent =
@@ -483,10 +454,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
             openAppIntent(context, ACTION_OPEN_CITYMAPPER)
 
         @JvmStatic
-        fun createOpenTaipeiMetroGoIntent(context: Context): Intent =
-            openAppIntent(context, ACTION_OPEN_TAIPEI_METRO_GO)
-
-        @JvmStatic
         fun createOpenTexpressIntent(context: Context): Intent =
             openAppIntent(context, ACTION_OPEN_TEXPRESS)
 
@@ -516,7 +483,6 @@ open class HomeScreenHostActivity : ComponentActivity() {
 internal data class StatusSnapshot(
     val notificationAccess: Boolean = false,
     val notificationPermission: Boolean = false,
-    val clockInstalled: Boolean = false,
     val ipassInstalled: Boolean = false,
     val taiwanPayInstalled: Boolean = false,
     val youBikeInstalled: Boolean = false,
@@ -530,8 +496,6 @@ internal data class StatusSnapshot(
     val lineCallEnabled: Boolean = false,
     val citymapperInstalled: Boolean = false,
     val citymapperEnabled: Boolean = false,
-    val taipeiMetroGoInstalled: Boolean = false,
-    val taipeiMetroGoEnabled: Boolean = false,
     val texpressInstalled: Boolean = false,
     val texpressEnabled: Boolean = false,
     val uberEatsInstalled: Boolean = false,
@@ -546,7 +510,6 @@ internal data class StatusSnapshot(
     val brandWarningDismissed: Boolean = false,
     val genericProgressEnabled: Boolean = false,
     val mediaPlaybackEnabled: Boolean = false,
-    val clockEnabled: Boolean = false,
     val ipassEnabled: Boolean = false,
     val taiwanPayEnabled: Boolean = false,
     val youBikeEnabled: Boolean = false,

@@ -147,7 +147,7 @@ internal object TeamsCallNotificationExtractor {
 
         val notification = statusBarNotification.notification
         val flags = notification.flags
-        val promotionState = ClockTimerPromotionPolicy.evaluate(notification)
+        val promotionState = NotificationPromotionPolicy.evaluate(notification)
         val signals = TeamsCallSignals(
             sourceKey = statusBarNotification.key,
             channelId = notification.channelId,

@@ -86,7 +86,6 @@ internal fun AppsSection(
     horizontalContentPadding: Dp,
     onAppEnabledChange: (AppReminderPreferences.App, Boolean) -> Unit,
     onOpenTaiwanPayDebug: () -> Unit,
-    onOpenClockDebug: () -> Unit,
     onOpenYouBikeDebug: () -> Unit,
     onOpenFoodpandaDebug: () -> Unit,
     onOpenMcDonaldsDebug: () -> Unit,
@@ -95,7 +94,6 @@ internal fun AppsSection(
     onOpenBoltDebug: () -> Unit,
     onOpenLineDebug: () -> Unit,
     onOpenCitymapperDebug: () -> Unit,
-    onOpenTaipeiMetroGoDebug: () -> Unit,
     onOpenUberEatsDebug: () -> Unit,
     onOpenYptDebug: () -> Unit,
     onOpenHevyDebug: () -> Unit,
@@ -319,15 +317,6 @@ internal fun AppsSection(
                             },
                             onOpenDebug = onOpenCitymapperDebug,
                         )
-                        TaipeiMetroGoCard(
-                            installed = status.taipeiMetroGoInstalled,
-                            enabled = status.taipeiMetroGoEnabled,
-                            interactionEnabled = status.requiredSettingsComplete,
-                            onEnabledChange = {
-                                onAppEnabledChange(AppReminderPreferences.App.TAIPEI_METRO_GO, it)
-                            },
-                            onOpenDebug = onOpenTaipeiMetroGoDebug,
-                        )
                     }
                     CATEGORY_RENTAL -> YouBikeCard(
                         installed = status.youBikeInstalled,
@@ -396,15 +385,6 @@ internal fun AppsSection(
                                 onAppEnabledChange(AppReminderPreferences.App.YPT, it)
                             },
                             onOpenDebug = onOpenYptDebug,
-                        )
-                        ClockCard(
-                            installed = status.clockInstalled,
-                            enabled = status.clockEnabled,
-                            interactionEnabled = status.requiredSettingsComplete,
-                            onEnabledChange = {
-                                onAppEnabledChange(AppReminderPreferences.App.CLOCK, it)
-                            },
-                            onOpenDebug = onOpenClockDebug,
                         )
                     }
                     CATEGORY_MEDIA -> {
