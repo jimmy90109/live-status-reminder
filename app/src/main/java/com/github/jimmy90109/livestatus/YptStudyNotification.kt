@@ -61,7 +61,7 @@ internal object YptStudyNotificationExtractor {
         }
 
         val notification = statusBarNotification.notification
-        val promotionState = ClockTimerPromotionPolicy.evaluate(notification)
+        val promotionState = NotificationPromotionPolicy.evaluate(notification)
         val signals = YptStudySignals(
             channelId = notification.channelId,
             usesChronometer = notification.extras.getBoolean(

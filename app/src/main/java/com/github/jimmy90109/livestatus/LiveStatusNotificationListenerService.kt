@@ -7,7 +7,6 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.view.View
@@ -16,12 +15,10 @@ import android.widget.RemoteViews
 import android.widget.TextView
 
 class LiveStatusNotificationListenerService : NotificationListenerService() {
-    private val clockTimerTracker = ClockTimerTracker()
     private val yptStudyTracker = YptStudyTracker()
     private val hevyWorkoutTracker = HevyWorkoutTracker()
     private val stravaRecordingTracker = StravaRecordingTracker()
     private val citymapperTracker = CitymapperNavigationTracker()
-    private val taipeiMetroGoTracker = TaipeiMetroGoTracker()
     private val texpressArrivalTracker = TexpressArrivalTracker()
     private val genericProgressTracker = GenericProgressTracker()
     private val citymapperPreferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -46,16 +43,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
                 }
             }
         }
-    private val taipeiMetroGoPreferenceListener =
-        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == AppReminderPreferences.App.TAIPEI_METRO_GO.preferenceKey) {
-                if (AppReminderPreferences.App.TAIPEI_METRO_GO.isEnabled(this)) {
-                    restoreTaipeiMetroGo(runCatching { activeNotifications }.getOrNull().orEmpty())
-                } else {
-                    handleTaipeiMetroGoDecision(taipeiMetroGoTracker.reset())
-                }
-            }
-        }
     private val texpressPreferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == AppReminderPreferences.App.TEXPRESS.preferenceKey) {
@@ -75,14 +62,12 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         }
     }
     private val recorderTracker = RecorderTracker()
-    private val clockTimerHandler = Handler(Looper.getMainLooper())
-    private var activeClockTimerUpdate: ClockTimerUpdate? = null
-    private val clockTimerRefreshRunnable = Runnable(::refreshClockTimer)
+    private val mediaPlaybackHandler = Handler(Looper.getMainLooper())
     private val mediaPlaybackMonitor by lazy {
         MediaPlaybackMonitor(
             context = this,
             listenerComponent = ComponentName(this, LiveStatusNotificationListenerService::class.java),
-            handler = clockTimerHandler,
+            handler = mediaPlaybackHandler,
             onUpdate = { update ->
                 if (update == null) {
                     LiveStatusReminder.clearMediaPlayback(this)
@@ -102,7 +87,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         AppReminderPreferences.registerListener(this, lineCallPreferenceListener)
         AppReminderPreferences.registerListener(this, citymapperPreferenceListener)
         AppReminderPreferences.registerListener(this, genericProgressPreferenceListener)
-        AppReminderPreferences.registerListener(this, taipeiMetroGoPreferenceListener)
         AppReminderPreferences.registerListener(this, texpressPreferenceListener)
     }
 
@@ -134,32 +118,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
                     ))
                 } else {
                     handleCitymapperDecision(citymapperTracker.reset())
-                }
-            }
-            TAIPEI_METRO_GO_PACKAGE -> {
-                if (BuildConfig.DEBUG) {
-                    NotificationDebugPayloadStore.recordTaipeiMetroGo(
-                        this,
-                        statusBarNotification,
-                        notificationText,
-                        readNotificationTitle(notification),
-                        readNotificationContentText(notification),
-                        "POSTED",
-                    )
-                }
-                if (AppReminderPreferences.App.TAIPEI_METRO_GO.isEnabled(this)) {
-                    handleTaipeiMetroGoDecision(
-                        taipeiMetroGoTracker.onPosted(
-                            statusBarNotification.key,
-                            TaipeiMetroGoNotificationExtractor.extract(
-                                this,
-                                statusBarNotification,
-                                notificationText,
-                            ),
-                        ),
-                    )
-                } else {
-                    handleTaipeiMetroGoDecision(taipeiMetroGoTracker.reset())
                 }
             }
             TEXPRESS_PACKAGE -> {
@@ -272,28 +230,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
                 } else {
                     discordVoiceTracker.reset()
                     LiveStatusReminder.clearDiscordVoice(this)
-                }
-            }
-            CLOCK_PACKAGE -> {
-                val extraction = ClockTimerNotificationExtractor.extract(this, statusBarNotification)
-                if (BuildConfig.DEBUG) {
-                    NotificationDebugPayloadStore.recordClock(
-                        this,
-                        statusBarNotification,
-                        notificationText,
-                        readNotificationTitle(notification),
-                        readNotificationContentText(notification),
-                        extraction,
-                    )
-                }
-                if (AppReminderPreferences.App.CLOCK.isEnabled(this)) {
-                    handleClockTimerDecision(
-                        clockTimerTracker.onPosted(statusBarNotification.key, extraction.update),
-                    )
-                } else {
-                    clockTimerTracker.reset()
-                    stopClockTimerRefresh()
-                    LiveStatusReminder.clearClockTimer(this)
                 }
             }
             IPASS_PACKAGE -> if (AppReminderPreferences.App.IPASS.isEnabled(this)) {
@@ -656,22 +592,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         )
     }
 
-    private fun recordTaipeiMetroGo(
-        statusBarNotification: StatusBarNotification,
-        lifecycle: String,
-    ) {
-        if (!BuildConfig.DEBUG) return
-        val notification = statusBarNotification.notification
-        NotificationDebugPayloadStore.recordTaipeiMetroGo(
-            this,
-            statusBarNotification,
-            readNotificationText(this, statusBarNotification.packageName, notification),
-            readNotificationTitle(notification),
-            readNotificationContentText(notification),
-            lifecycle,
-        )
-    }
-
     private fun recordLine(
         statusBarNotification: StatusBarNotification,
         lifecycle: String,
@@ -732,13 +652,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
                 )
             }
             handleCitymapperDecision(citymapperTracker.onRemoved(statusBarNotification.key))
-            return
-        }
-        if (statusBarNotification.packageName == TAIPEI_METRO_GO_PACKAGE) {
-            if (BuildConfig.DEBUG) recordTaipeiMetroGo(statusBarNotification, "REMOVED")
-            handleTaipeiMetroGoDecision(
-                taipeiMetroGoTracker.onRemoved(statusBarNotification.key),
-            )
             return
         }
         if (statusBarNotification.packageName == TEXPRESS_PACKAGE) {
@@ -819,10 +732,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
             )
             return
         }
-        if (statusBarNotification.packageName == CLOCK_PACKAGE) {
-            handleClockTimerDecision(clockTimerTracker.onRemoved(statusBarNotification.key))
-            return
-        }
         if (statusBarNotification.packageName == YPT_PACKAGE) {
             handleYptStudyDecision(yptStudyTracker.onRemoved(statusBarNotification.key))
             return
@@ -875,14 +784,11 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         handleLineCallDecision(lineCallTracker.reset())
         AppReminderPreferences.unregisterListener(this, citymapperPreferenceListener)
         AppReminderPreferences.unregisterListener(this, genericProgressPreferenceListener)
-        AppReminderPreferences.unregisterListener(this, taipeiMetroGoPreferenceListener)
         AppReminderPreferences.unregisterListener(this, texpressPreferenceListener)
         handleCitymapperDecision(citymapperTracker.reset())
-        handleTaipeiMetroGoDecision(taipeiMetroGoTracker.reset())
         handleTexpressArrivalDecision(texpressArrivalTracker.reset())
         genericProgressTracker.reset()
         LiveStatusReminder.clearAllGenericProgress(this)
-        stopClockTimerRefresh()
         mediaPlaybackMonitor.stop()
         super.onDestroy()
     }
@@ -911,9 +817,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
                 .filter { it.packageName == GOOGLE_RECORDER_PACKAGE }
                 .forEach { recordGoogleRecorder(it, "ACTIVE_SNAPSHOT") }
             activeNotifications
-                .filter { it.packageName == TAIPEI_METRO_GO_PACKAGE }
-                .forEach { recordTaipeiMetroGo(it, "ACTIVE_SNAPSHOT") }
-            activeNotifications
                 .filter { it.packageName == STRAVA_PACKAGE }
                 .forEach {
                     val notification = it.notification
@@ -940,7 +843,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         restoreHevyWorkout(activeNotifications)
         restoreStravaRecording(activeNotifications)
         restoreCitymapperNavigation(activeNotifications)
-        restoreTaipeiMetroGo(activeNotifications)
         restoreTexpressArrival(activeNotifications)
         restoreMcDonaldsReadyOrder(activeNotifications)
         restoreGenericProgress(activeNotifications)
@@ -950,7 +852,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
     override fun onListenerDisconnected() {
         handleLineCallDecision(lineCallTracker.reset())
         handleCitymapperDecision(citymapperTracker.reset())
-        handleTaipeiMetroGoDecision(taipeiMetroGoTracker.reset())
         handleTexpressArrivalDecision(texpressArrivalTracker.reset())
         genericProgressTracker.reset()
         LiveStatusReminder.clearAllGenericProgress(this)
@@ -968,15 +869,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
             is CitymapperNavigationDecision.Show -> LiveStatusReminder.showCitymapperNavigation(this, decision.update)
             CitymapperNavigationDecision.Clear -> LiveStatusReminder.clearCitymapperNavigation(this)
             CitymapperNavigationDecision.None -> Unit
-        }
-    }
-
-    private fun handleTaipeiMetroGoDecision(decision: TaipeiMetroGoDecision) {
-        when (decision) {
-            is TaipeiMetroGoDecision.Show ->
-                LiveStatusReminder.showTaipeiMetroGo(this, decision.update)
-            TaipeiMetroGoDecision.Clear -> LiveStatusReminder.clearTaipeiMetroGo(this)
-            TaipeiMetroGoDecision.None -> Unit
         }
     }
 
@@ -1030,16 +922,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         handleCitymapperDecision(citymapperTracker.restore(updates))
     }
 
-    private fun restoreTaipeiMetroGo(notifications: Array<out StatusBarNotification>) {
-        if (!AppReminderPreferences.App.TAIPEI_METRO_GO.isEnabled(this)) {
-            handleTaipeiMetroGoDecision(taipeiMetroGoTracker.reset())
-            return
-        }
-        val updates = notifications.filter { it.packageName == TAIPEI_METRO_GO_PACKAGE }
-            .mapNotNull { TaipeiMetroGoNotificationExtractor.extract(this, it) }
-        handleTaipeiMetroGoDecision(taipeiMetroGoTracker.restore(updates))
-    }
-
     private fun restoreTexpressArrival(notifications: Array<out StatusBarNotification>) {
         if (!AppReminderPreferences.App.TEXPRESS.isEnabled(this)) {
             handleTexpressArrivalDecision(texpressArrivalTracker.reset())
@@ -1054,17 +936,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
                 )
             }
         handleTexpressArrivalDecision(texpressArrivalTracker.restore(updates))
-    }
-
-    private fun handleClockTimerDecision(decision: ClockTimerDecision) {
-        when (decision) {
-            is ClockTimerDecision.Show -> showAndScheduleClockTimer(decision.update)
-            ClockTimerDecision.Clear -> {
-                stopClockTimerRefresh()
-                LiveStatusReminder.clearClockTimer(this)
-            }
-            ClockTimerDecision.None -> Unit
-        }
     }
 
     private fun handleYptStudyDecision(decision: YptStudyDecision) {
@@ -1268,39 +1139,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         )
     }
 
-    private fun showAndScheduleClockTimer(update: ClockTimerUpdate) {
-        clockTimerHandler.removeCallbacks(clockTimerRefreshRunnable)
-        activeClockTimerUpdate = update
-        LiveStatusReminder.showClockTimer(this, update)
-        scheduleClockTimerRefresh(update)
-    }
-
-    private fun refreshClockTimer() {
-        val update = activeClockTimerUpdate ?: return
-        val endElapsedRealtimeMillis = update.endElapsedRealtimeMillis ?: return
-        val remainingMillis = endElapsedRealtimeMillis - SystemClock.elapsedRealtime()
-        if (remainingMillis <= 0) {
-            stopClockTimerRefresh()
-            LiveStatusReminder.clearClockTimer(this)
-            return
-        }
-        LiveStatusReminder.showClockTimer(this, update)
-        scheduleClockTimerRefresh(update)
-    }
-
-    private fun scheduleClockTimerRefresh(update: ClockTimerUpdate) {
-        if (update.state != ClockTimerState.RUNNING) return
-        val remainingMillis = requireNotNull(update.endElapsedRealtimeMillis) -
-            SystemClock.elapsedRealtime()
-        val delayMillis = ClockTimerRefreshTiming.nextDelayMillis(remainingMillis) ?: return
-        clockTimerHandler.postDelayed(clockTimerRefreshRunnable, delayMillis)
-    }
-
-    private fun stopClockTimerRefresh() {
-        clockTimerHandler.removeCallbacks(clockTimerRefreshRunnable)
-        activeClockTimerUpdate = null
-    }
-
     private fun handleRideNotification(notificationText: String) {
         when (LiveStatusNotificationParser.parse(notificationText)) {
             LiveStatusNotificationParser.RideEvent.ENTERED -> LiveStatusReminder.show(this)
@@ -1456,7 +1294,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
     }
 
     companion object {
-        private const val CLOCK_PACKAGE = ClockTimerNotificationExtractor.CLOCK_PACKAGE
         private const val IPASS_PACKAGE = "com.ipass.ipassmoney"
         private const val TAIWAN_PAY_PACKAGE = "tw.com.twmp.twhcewallet"
         private const val YOU_BIKE_PACKAGE = "tw.com.youbike.plus"
@@ -1464,7 +1301,6 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
         private const val MCDONALDS_PACKAGE = "com.mcdonalds.mobileapp"
         private const val TAIWAN_TAXI_PACKAGE = "dbx.taiwantaxi"
         private const val CITYMAPPER_PACKAGE = CitymapperNavigationMapper.PACKAGE_NAME
-        private const val TAIPEI_METRO_GO_PACKAGE = TaipeiMetroGoNotificationParser.PACKAGE_NAME
         private const val TEXPRESS_PACKAGE = TexpressArrivalNotificationParser.PACKAGE_NAME
         private const val BOLT_PACKAGE = "ee.mtakso.client"
         private const val UBER_RIDE_PACKAGE = "com.ubercab"

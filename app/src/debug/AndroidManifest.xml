@@ -3,4 +3,7 @@
     <queries>
         <package android:name="ee.mtakso.client" />
     </queries>
+    <application>
+        <receiver android:name=".ElectionPreviewStopReceiver" android:exported="false" />
+    </application>
 </manifest>

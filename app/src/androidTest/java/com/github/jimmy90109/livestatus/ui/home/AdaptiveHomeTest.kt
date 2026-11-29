@@ -19,12 +19,16 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -69,7 +73,7 @@ class AdaptiveHomeTest {
     private lateinit var inputModeManager: InputModeManager
     private lateinit var state: HomeUiState
 
-    private fun showHome(ready: Boolean = true): StateRestorationTester {
+    private fun showHome(ready: Boolean = true, initialPage: Int = CATEGORY_TRANSIT_CODE): StateRestorationTester {
         notificationAccess.value = ready
         notificationPermission.value = ready
         val restoration = StateRestorationTester(compose)
@@ -83,7 +87,7 @@ class AdaptiveHomeTest {
                 LocalDensity provides Density(1f, fontScale.value),
             ) {
                 LiveStatusTheme {
-                    val uiState = rememberHomeUiState(notificationAccess.value && notificationPermission.value)
+                    val uiState = rememberHomeUiState(notificationAccess.value && notificationPermission.value, initialPage)
                     val currentInputModeManager = LocalInputModeManager.current
                     // Fixed pixel density and insets make the dp viewport deterministic on every AVD.
                     val safeInsets = WindowInsets(left = horizontalInset.value, top = 24, right = horizontalInset.value, bottom = 24)
@@ -115,6 +119,80 @@ class AdaptiveHomeTest {
             }
         }
         return restoration
+    }
+
+    @Test fun limitedCategoryIsFirstAndElectionRequiresCountySelection() {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("election_preferences", android.content.Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        width.value = 1000.dp
+        showHome(initialPage = CATEGORY_LIMITED)
+        compose.runOnIdle {
+            assertEquals(CATEGORY_LIMITED, APP_CATEGORIES.first().page)
+            assertEquals(CATEGORY_LIMITED, state.pager.currentPage)
+        }
+        compose.onNodeWithTag("rail_category_$CATEGORY_LIMITED").assertIsSelected()
+        val card = hasAnyAncestor(hasTestTag("app_card_$ELECTION_CARD_ID"))
+        compose.onNode(isToggleable() and card).assertIsOff().assertIsNotEnabled()
+        compose.onNode(hasText("選擇縣市") and card).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("試用即時通知功能") and card).assertDoesNotExist()
+        compose.onNodeWithText("資料來源：中央選舉委員會，約每分鐘更新。追蹤最晚於 11 月 29 日 00:00（台灣時間）停止；移除通知也會停止追蹤。開票結果以中選會公告為準。")
+            .performScrollTo().assertIsDisplayed()
+        saveScreenshot("limited-election-wide")
+        compose.runOnIdle { width.value = 360.dp; fontScale.value = 2f; dark.value = true }
+        compose.onNode(isToggleable() and card).assertIsOff().assertIsNotEnabled()
+        compose.onNodeWithTag("app_card_$ELECTION_CARD_ID").performScrollTo().assertIsDisplayed()
+        saveScreenshot("limited-election-phone-dark-font-200")
+    }
+
+    @Test fun electionAfterMidnightShowsEndedCardWithoutAnyRestartControls() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val preferences = context.getSharedPreferences("election_preferences", android.content.Context.MODE_PRIVATE)
+        preferences.edit().putString("county", "TAIPEI").putBoolean("tracking_requested", true)
+            .putLong("expires_at", System.currentTimeMillis() + 60_000).commit()
+        width.value = 360.dp
+        height.value = 900.dp
+        compose.setContent {
+            val configuration = Configuration(LocalConfiguration.current).apply {
+                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    if (dark.value) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            CompositionLocalProvider(
+                LocalConfiguration provides configuration,
+                LocalDensity provides Density(1f, fontScale.value),
+            ) {
+                LiveStatusTheme {
+                    androidx.compose.foundation.lazy.LazyColumn(Modifier.requiredSize(width.value, height.value)) {
+                        item {
+                            ElectionCard(notificationPermission = true, nowMillis = {
+                                com.github.jimmy90109.livestatus.ElectionTrackingExpiry.CUTOFF_MILLIS
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        val tag = "app_card_$ELECTION_CARD_ID"
+        val card = hasAnyAncestor(hasTestTag(tag))
+        fun assertClosed() {
+            compose.onNodeWithText("已結束").assertIsDisplayed()
+            compose.onNodeWithText("本次開票追蹤已結束").assertIsDisplayed()
+            compose.onNodeWithText("追蹤縣市：臺北市").assertDoesNotExist()
+            compose.onAllNodes(isToggleable() and card).assertCountEquals(0)
+            compose.onAllNodes(hasClickAction() and card).assertCountEquals(0)
+            compose.onNodeWithText("選擇縣市").assertDoesNotExist()
+            compose.onNodeWithText("模擬背景開票追蹤").assertDoesNotExist()
+            compose.onNodeWithText("預覽模擬開票通知").assertDoesNotExist()
+        }
+        assertClosed()
+        saveScreenshot("election-ended-light", tag)
+        compose.runOnIdle { dark.value = true; fontScale.value = 2f }
+        assertClosed()
+        saveScreenshot("election-ended-dark-font-200", tag)
+        compose.runOnIdle {
+            assertTrue(!preferences.getBoolean("tracking_requested", true))
+            assertTrue(!com.github.jimmy90109.livestatus.ElectionTrackingSession.state.value.active)
+        }
     }
 
     @Test fun narrowPushPermissionGrantInitializesHeroBeforeRendering() {
@@ -156,27 +234,27 @@ class AdaptiveHomeTest {
         compose.onNode(hasText("試用即時通知功能") and card).performScrollTo().performClick()
         compose.waitForIdle()
         compose.runOnIdle {
-            assertEquals(1, state.pager.currentPage)
+            assertEquals(CATEGORY_DELIVERY, state.pager.currentPage)
             assertTrue(state.expandedPackages.contains("com.global.foodpanda.android"))
-            runBlocking { state.pageScrolls[1].scrollTo(120) }
+            runBlocking { state.pageScrolls[CATEGORY_DELIVERY].scrollTo(120) }
         }
         var originalScroll = 0
-        compose.runOnIdle { originalScroll = state.pageScrolls[1].value }
+        compose.runOnIdle { originalScroll = state.pageScrolls[CATEGORY_DELIVERY].value }
         assertTrue(originalScroll > 0)
         compose.runOnIdle { width.value = 840.dp }
         compose.onNodeWithTag("home_two_pane").assertWidthIsEqualTo(840.dp)
         restoration.emulateSavedInstanceStateRestore()
         compose.runOnIdle {
-            assertEquals(1, state.pager.currentPage)
+            assertEquals(CATEGORY_DELIVERY, state.pager.currentPage)
             assertTrue(state.expandedPackages.contains("com.global.foodpanda.android"))
-            assertEquals(originalScroll, state.pageScrolls[1].value)
+            assertEquals(originalScroll, state.pageScrolls[CATEGORY_DELIVERY].value)
             width.value = 839.dp
         }
         compose.onNodeWithTag("home_single_pane").assertIsDisplayed()
         compose.runOnIdle {
-            assertEquals(1, state.pager.currentPage)
+            assertEquals(CATEGORY_DELIVERY, state.pager.currentPage)
             assertTrue(state.expandedPackages.contains("com.global.foodpanda.android"))
-            assertEquals(originalScroll, state.pageScrolls[1].value)
+            assertEquals(originalScroll, state.pageScrolls[CATEGORY_DELIVERY].value)
         }
     }
 
@@ -233,13 +311,13 @@ class AdaptiveHomeTest {
         width.value = 1000.dp
         showHome()
         compose.runOnIdle { assertTrue(inputModeManager.requestInputMode(InputMode.Keyboard)) }
-        compose.onNodeWithTag("rail_category_1").performSemanticsAction(
+        compose.onNodeWithTag("rail_category_$CATEGORY_DELIVERY").performSemanticsAction(
             androidx.compose.ui.semantics.SemanticsActions.RequestFocus,
         ) { assertTrue(it()) }
-        compose.onNodeWithTag("rail_category_1").performKeyInput { pressKey(Key.Enter) }
-        compose.runOnIdle { assertEquals(1, state.pager.currentPage) }
-        compose.onNodeWithTag("rail_category_2").performMouseInput { click() }
-        compose.runOnIdle { assertEquals(2, state.pager.currentPage) }
+        compose.onNodeWithTag("rail_category_$CATEGORY_DELIVERY").performKeyInput { pressKey(Key.Enter) }
+        compose.runOnIdle { assertEquals(CATEGORY_DELIVERY, state.pager.currentPage) }
+        compose.onNodeWithTag("rail_category_$CATEGORY_RIDE").performMouseInput { click() }
+        compose.runOnIdle { assertEquals(CATEGORY_RIDE, state.pager.currentPage) }
     }
 
     @Test fun screenshotMatrixUsesFixedData() {
@@ -282,51 +360,51 @@ class AdaptiveHomeTest {
             compose.onNodeWithTag("rail_category_$page").assertIsSelected()
             compose.runOnIdle { assertEquals(page, state.pager.currentPage) }
         }
-        compose.onNodeWithTag("rail_category_0").performScrollTo().performClick()
+        compose.onNodeWithTag("rail_category_$CATEGORY_TRANSIT_CODE").performScrollTo().performClick()
         compose.onNodeWithTag("app_pager").performTouchInput { swipeLeft() }
-        compose.onNodeWithTag("rail_category_1").assertIsSelected()
+        compose.onNodeWithTag("rail_category_$CATEGORY_DELIVERY").assertIsSelected()
     }
 
     @Test fun wideSettingsKeepRailAndReturnToOriginalCategory() {
         width.value = 1000.dp
         val restoration = showHome()
-        compose.onNodeWithTag("rail_category_2").performScrollTo().performClick()
+        compose.onNodeWithTag("rail_category_$CATEGORY_RIDE").performScrollTo().performClick()
         compose.onNodeWithTag("rail_settings").performClick().assertIsSelected()
         compose.onNodeWithTag("home_rail").assertIsDisplayed()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("rail_settings").assertIsSelected()
         androidx.test.espresso.Espresso.pressBack()
-        compose.onNodeWithTag("rail_category_2").assertIsSelected()
+        compose.onNodeWithTag("rail_category_$CATEGORY_RIDE").assertIsSelected()
         compose.onNodeWithTag("rail_settings").performClick()
         compose.runOnIdle { width.value = 839.dp }
         compose.onNodeWithTag("home_rail").assertDoesNotExist()
         compose.onNodeWithTag("settings_page").assertIsDisplayed()
         compose.runOnIdle { width.value = 1000.dp }
-        compose.onNodeWithTag("rail_category_1").performScrollTo().performClick()
+        compose.onNodeWithTag("rail_category_$CATEGORY_DELIVERY").performScrollTo().performClick()
         compose.onNodeWithTag("settings_page").assertDoesNotExist()
-        compose.onNodeWithTag("rail_category_1").assertIsSelected()
+        compose.onNodeWithTag("rail_category_$CATEGORY_DELIVERY").assertIsSelected()
     }
 
     @Test fun permissionChangesKeepCategoryAndOnlyClampScroll() {
         width.value = 840.dp
         height.value = 360.dp
         val restoration = showHome(ready = false)
-        compose.onNode(hasText("必要設定") and hasAnyAncestor(hasTestTag("category_scroll_0")))
+        compose.onNode(hasText("必要設定") and hasAnyAncestor(hasTestTag("category_scroll_$CATEGORY_TRANSIT_CODE")))
             .assertIsDisplayed()
-        compose.onNodeWithTag("rail_category_1").performScrollTo().performClick()
+        compose.onNodeWithTag("rail_category_$CATEGORY_DELIVERY").performScrollTo().performClick()
         compose.runOnIdle {
-            runBlocking { state.pageScrolls[1].scrollTo(120) }
+            runBlocking { state.pageScrolls[CATEGORY_DELIVERY].scrollTo(120) }
             notificationAccess.value = true
         }
-        compose.runOnIdle { assertEquals(120, state.pageScrolls[1].value) }
+        compose.runOnIdle { assertEquals(120, state.pageScrolls[CATEGORY_DELIVERY].value) }
         restoration.emulateSavedInstanceStateRestore()
         compose.runOnIdle {
-            assertEquals(120, state.pageScrolls[1].value)
+            assertEquals(120, state.pageScrolls[CATEGORY_DELIVERY].value)
             notificationPermission.value = true
         }
         compose.runOnIdle {
-            assertEquals(1, state.pager.currentPage)
-            assertEquals(120.coerceAtMost(state.pageScrolls[1].maxValue), state.pageScrolls[1].value)
+            assertEquals(CATEGORY_DELIVERY, state.pager.currentPage)
+            assertEquals(120.coerceAtMost(state.pageScrolls[CATEGORY_DELIVERY].maxValue), state.pageScrolls[CATEGORY_DELIVERY].value)
         }
         compose.onAllNodesWithText("必要設定").assertCountEquals(0)
         compose.runOnIdle { notificationAccess.value = false }
@@ -341,12 +419,12 @@ class AdaptiveHomeTest {
         dark.value = true
         showHome(ready = false)
         compose.onNodeWithTag("rail_settings").assertIsDisplayed()
-        compose.onNodeWithTag("rail_category_7").performScrollTo()
-        compose.onNodeWithTag("rail_category_7").performClick()
-        compose.runOnIdle { assertEquals(7, state.pager.currentPage) }
-        compose.onNodeWithTag("rail_category_7").assertIsSelected()
+        compose.onNodeWithTag("rail_category_$CATEGORY_MEDIA").performScrollTo()
+        compose.onNodeWithTag("rail_category_$CATEGORY_MEDIA").performClick()
+        compose.runOnIdle { assertEquals(CATEGORY_MEDIA, state.pager.currentPage) }
+        compose.onNodeWithTag("rail_category_$CATEGORY_MEDIA").assertIsSelected()
         saveScreenshot("rail-short-dark-font-200")
-        compose.onNodeWithTag("rail_category_0").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("rail_category_$CATEGORY_TRANSIT_CODE").performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithTag("rail_settings").assertIsDisplayed()
         saveScreenshot("rail-fixed-expanded-short-dark-font-200")
     }
@@ -359,13 +437,13 @@ class AdaptiveHomeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.onNode(
             hasText(context.getString(com.github.jimmy90109.livestatus.R.string.asus_live_updates_warning_title)) and
-                hasAnyAncestor(hasTestTag("category_scroll_0")),
+                hasAnyAncestor(hasTestTag("category_scroll_$CATEGORY_TRANSIT_CODE")),
         ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("rail_settings").assertIsDisplayed()
         saveScreenshot("rail-brand-hint-short")
         compose.onNodeWithTag("app_card_com.ipass.ipassmoney").performScrollTo()
         compose.onNodeWithTag("rail_settings").assertIsDisplayed()
-        compose.runOnIdle { assertTrue(state.pageScrolls[0].value > 0) }
+        compose.runOnIdle { assertTrue(state.pageScrolls[CATEGORY_TRANSIT_CODE].value > 0) }
     }
 
     @Test fun railBackgroundReachesSystemEdgesWhileControlsStaySafe() {
@@ -402,7 +480,7 @@ class AdaptiveHomeTest {
         height.value = 1200.dp
         brandWarning.value = BrandWarning.ASUS_LIVE_UPDATES
         showHome()
-        val page = hasAnyAncestor(hasTestTag("category_scroll_0"))
+        val page = hasAnyAncestor(hasTestTag("category_scroll_$CATEGORY_TRANSIT_CODE"))
         val warning = hasTestTag("brand_warning_visibility") and page
         val card = compose.onNodeWithTag("app_card_com.ipass.ipassmoney")
         val initialHeight = compose.onNode(warning).fetchSemanticsNode().boundsInRoot.height
@@ -422,8 +500,8 @@ class AdaptiveHomeTest {
         assertEquals(initialHeight, initialCardTop - finalCardTop, 1f)
         compose.mainClock.autoAdvance = true
         compose.runOnIdle {
-            assertEquals(0, state.pager.currentPage)
-            assertEquals(0, state.pageScrolls[0].value)
+            assertEquals(CATEGORY_TRANSIT_CODE, state.pager.currentPage)
+            assertEquals(0, state.pageScrolls[CATEGORY_TRANSIT_CODE].value)
         }
         saveScreenshot("brand-dismiss-wide-complete")
     }
@@ -450,8 +528,8 @@ class AdaptiveHomeTest {
         width.value = 1000.dp
         height.value = 800.dp
         val restoration = showHome()
-        compose.onNodeWithTag("rail_category_1").performScrollTo().performClick()
-        val controlTags = listOf("rail_header", "rail_category_1", "rail_settings")
+        compose.onNodeWithTag("rail_category_$CATEGORY_DELIVERY").performScrollTo().performClick()
+        val controlTags = listOf("rail_header", "rail_category_$CATEGORY_DELIVERY", "rail_settings")
         val originalLefts = controlTags.associateWith {
             compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.left
         }
@@ -464,18 +542,18 @@ class AdaptiveHomeTest {
         compose.onNodeWithTag("home_hinge_gap").assertWidthIsEqualTo(20.dp)
         var savedScroll = 0
         compose.runOnIdle {
-            runBlocking { state.pageScrolls[1].scrollTo(80) }
-            savedScroll = state.pageScrolls[1].value
+            runBlocking { state.pageScrolls[CATEGORY_DELIVERY].scrollTo(80) }
+            savedScroll = state.pageScrolls[CATEGORY_DELIVERY].value
             assertTrue(savedScroll > 0)
         }
         compose.onNodeWithTag("rail_settings").performClick().assertIsSelected()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("home_rail").assertWidthIsEqualTo(500.dp)
-        compose.runOnIdle { assertEquals(savedScroll, state.pageScrolls[1].value) }
+        compose.runOnIdle { assertEquals(savedScroll, state.pageScrolls[CATEGORY_DELIVERY].value) }
         assertEquals(520f, compose.onNodeWithTag("settings_page").fetchSemanticsNode().boundsInRoot.left, 0.1f)
         saveScreenshot("book-hinge-settings-light")
         compose.onNodeWithContentDescription("返回").performClick()
-        compose.onNodeWithTag("rail_category_1").assertIsSelected()
+        compose.onNodeWithTag("rail_category_$CATEGORY_DELIVERY").assertIsSelected()
         compose.runOnIdle { verticalHinge.value = HomeVerticalHinge(420, 0, 430, 800) }
         compose.onNodeWithTag("home_rail").assertWidthIsEqualTo(420.dp)
         controlTags.forEach {
@@ -491,7 +569,7 @@ class AdaptiveHomeTest {
         saveScreenshot("book-zero-width-fold-dark")
         compose.runOnIdle { verticalHinge.value = null }
         compose.onNodeWithTag("home_rail").assertWidthIsEqualTo(220.dp)
-        compose.onNodeWithTag("rail_category_1").assertIsSelected()
+        compose.onNodeWithTag("rail_category_$CATEGORY_DELIVERY").assertIsSelected()
     }
 
     @Test fun shortRailScrollsUnderBothFadesAndKeepsSettingsFixed() {
@@ -506,7 +584,7 @@ class AdaptiveHomeTest {
             assertTrue(state.railScroll.canScrollForward)
             runBlocking { state.railScroll.scrollTo(20) }
         }
-        val first = compose.onNodeWithTag("rail_category_0").getUnclippedBoundsInRoot()
+        val first = compose.onNodeWithTag("rail_category_$CATEGORY_LIMITED").getUnclippedBoundsInRoot()
         assertTrue(first.top > viewport.top && first.top < viewport.top + 40.dp)
         compose.runOnIdle {
             assertTrue(state.railScroll.canScrollBackward && state.railScroll.canScrollForward)
@@ -525,12 +603,12 @@ class AdaptiveHomeTest {
             assertEquals(20, state.railScroll.value)
             runBlocking { state.railScroll.scrollTo(state.railScroll.maxValue) }
         }
-        val last = compose.onNodeWithTag("rail_category_7").getUnclippedBoundsInRoot()
+        val last = compose.onNodeWithTag("rail_category_$CATEGORY_MEDIA").getUnclippedBoundsInRoot()
         assertTrue(last.bottom <= viewport.bottom - 24.dp)
         compose.runOnIdle {
             assertTrue(state.railScroll.canScrollBackward && !state.railScroll.canScrollForward)
         }
-        compose.onNodeWithTag("rail_category_7").performClick().assertIsSelected()
+        compose.onNodeWithTag("rail_category_$CATEGORY_MEDIA").performClick().assertIsSelected()
         assertEquals(headerBounds, compose.onNodeWithTag("rail_header").fetchSemanticsNode().boundsInRoot)
         assertEquals(settingsBounds, compose.onNodeWithTag("rail_settings").fetchSemanticsNode().boundsInRoot)
         compose.onNodeWithTag("rail_settings").assertIsDisplayed()
@@ -548,23 +626,24 @@ class AdaptiveHomeTest {
         height.value = 360.dp
         showHome()
         compose.runOnIdle { assertTrue(inputModeManager.requestInputMode(InputMode.Keyboard)) }
-        compose.onNodeWithTag("rail_category_7").performScrollTo().performSemanticsAction(
+        compose.onNodeWithTag("rail_category_$CATEGORY_MEDIA").performScrollTo().performSemanticsAction(
             androidx.compose.ui.semantics.SemanticsActions.RequestFocus,
         ) { assertTrue(it()) }
         val viewport = compose.onNodeWithTag("rail_category_viewport").getUnclippedBoundsInRoot()
-        val last = compose.onNodeWithTag("rail_category_7").getUnclippedBoundsInRoot()
+        val last = compose.onNodeWithTag("rail_category_$CATEGORY_MEDIA").getUnclippedBoundsInRoot()
         assertTrue(last.bottom <= viewport.bottom - 24.dp)
-        compose.onNodeWithTag("rail_category_0").performSemanticsAction(
+        compose.onNodeWithTag("rail_category_$CATEGORY_LIMITED").performSemanticsAction(
             androidx.compose.ui.semantics.SemanticsActions.RequestFocus,
         ) { assertTrue(it()) }
-        val first = compose.onNodeWithTag("rail_category_0").getUnclippedBoundsInRoot()
+        val first = compose.onNodeWithTag("rail_category_$CATEGORY_LIMITED").getUnclippedBoundsInRoot()
         assertTrue(first.top >= viewport.top + 40.dp)
-        compose.onNodeWithTag("rail_category_0").performKeyInput { pressKey(Key.Enter) }
-        compose.onNodeWithTag("rail_category_0").assertIsSelected()
+        compose.onNodeWithTag("rail_category_$CATEGORY_LIMITED").performKeyInput { pressKey(Key.Enter) }
+        compose.onNodeWithTag("rail_category_$CATEGORY_LIMITED").assertIsSelected()
     }
 
-    private fun saveScreenshot(name: String) {
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+    private fun saveScreenshot(name: String, tag: String? = null) {
+        val node = if (tag == null) compose.onRoot() else compose.onNodeWithTag(tag)
+        val bitmap = node.captureToImage().asAndroidBitmap()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val outputPath = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
         val outputDirectory = outputPath?.let(::File)

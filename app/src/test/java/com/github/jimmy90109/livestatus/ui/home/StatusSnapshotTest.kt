@@ -33,16 +33,16 @@ class StatusSnapshotTest {
         val status = StatusSnapshot(
             notificationAccess = false,
             notificationPermission = false,
-            clockInstalled = true,
-            clockEnabled = true,
+            yptInstalled = true,
+            yptEnabled = true,
             ipassInstalled = false,
             ipassEnabled = false,
             youBikeExactAlarmAllowed = false,
         )
 
         assertFalse(status.requiredSettingsComplete)
-        assertTrue(status.clockInstalled)
-        assertTrue(status.clockEnabled)
+        assertTrue(status.yptInstalled)
+        assertTrue(status.yptEnabled)
         assertFalse(status.ipassInstalled)
         assertFalse(status.ipassEnabled)
         assertFalse(status.youBikeExactAlarmAllowed)

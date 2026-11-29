@@ -70,7 +70,7 @@ internal object DiscordVoiceNotificationExtractor {
 
         val notification = statusBarNotification.notification
         val flags = notification.flags
-        val promotionState = ClockTimerPromotionPolicy.evaluate(notification)
+        val promotionState = NotificationPromotionPolicy.evaluate(notification)
         val signals = DiscordVoiceSignals(
             sourceKey = statusBarNotification.key,
             channelId = notification.channelId,

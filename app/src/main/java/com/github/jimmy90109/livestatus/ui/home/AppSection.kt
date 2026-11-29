@@ -86,7 +86,6 @@ internal fun AppsSection(
     horizontalContentPadding: Dp,
     onAppEnabledChange: (AppReminderPreferences.App, Boolean) -> Unit,
     onOpenTaiwanPayDebug: () -> Unit,
-    onOpenClockDebug: () -> Unit,
     onOpenYouBikeDebug: () -> Unit,
     onOpenFoodpandaDebug: () -> Unit,
     onOpenMcDonaldsDebug: () -> Unit,
@@ -95,7 +94,6 @@ internal fun AppsSection(
     onOpenBoltDebug: () -> Unit,
     onOpenLineDebug: () -> Unit,
     onOpenCitymapperDebug: () -> Unit,
-    onOpenTaipeiMetroGoDebug: () -> Unit,
     onOpenUberEatsDebug: () -> Unit,
     onOpenYptDebug: () -> Unit,
     onOpenHevyDebug: () -> Unit,
@@ -109,8 +107,8 @@ internal fun AppsSection(
     val pagerState = uiState.pager
     val coroutineScope = rememberCoroutineScope()
     val tabTransitionProgress = remember { Animatable(1f) }
-    var tabTransitionFromPage by remember { mutableIntStateOf(CATEGORY_TRANSIT_CODE) }
-    var tabTransitionToPage by remember { mutableIntStateOf(CATEGORY_TRANSIT_CODE) }
+    var tabTransitionFromPage by remember { mutableIntStateOf(CATEGORY_LIMITED) }
+    var tabTransitionToPage by remember { mutableIntStateOf(CATEGORY_LIMITED) }
     var tabTransitionActive by remember { mutableStateOf(false) }
     var pageTransitionActive by remember { mutableStateOf(false) }
     var pageAnimationJob by remember { mutableStateOf<Job?>(null) }
@@ -253,6 +251,7 @@ internal fun AppsSection(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (page) {
+                    CATEGORY_LIMITED -> ElectionCard(notificationPermission = status.notificationPermission)
                     CATEGORY_DELIVERY -> {
                         UberEatsCard(
                             installed = status.uberEatsInstalled,
@@ -318,15 +317,6 @@ internal fun AppsSection(
                                 onAppEnabledChange(AppReminderPreferences.App.CITYMAPPER, it)
                             },
                             onOpenDebug = onOpenCitymapperDebug,
-                        )
-                        TaipeiMetroGoCard(
-                            installed = status.taipeiMetroGoInstalled,
-                            enabled = status.taipeiMetroGoEnabled,
-                            interactionEnabled = status.requiredSettingsComplete,
-                            onEnabledChange = {
-                                onAppEnabledChange(AppReminderPreferences.App.TAIPEI_METRO_GO, it)
-                            },
-                            onOpenDebug = onOpenTaipeiMetroGoDebug,
                         )
                     }
                     CATEGORY_RENTAL -> YouBikeCard(
@@ -396,15 +386,6 @@ internal fun AppsSection(
                                 onAppEnabledChange(AppReminderPreferences.App.YPT, it)
                             },
                             onOpenDebug = onOpenYptDebug,
-                        )
-                        ClockCard(
-                            installed = status.clockInstalled,
-                            enabled = status.clockEnabled,
-                            interactionEnabled = status.requiredSettingsComplete,
-                            onEnabledChange = {
-                                onAppEnabledChange(AppReminderPreferences.App.CLOCK, it)
-                            },
-                            onOpenDebug = onOpenClockDebug,
                         )
                     }
                     CATEGORY_MEDIA -> {

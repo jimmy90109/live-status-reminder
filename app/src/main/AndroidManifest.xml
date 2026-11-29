@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <queries>
         <package android:name="com.citymapper.app.release" />
         <package android:name="tw.com.thsrc.texpress" />
-        <package android:name="tw.com.trtc.is.android05" />
-        <package android:name="com.google.android.deskclock" />
         <package android:name="com.ipass.ipassmoney" />
         <package android:name="tw.com.twmp.twhcewallet" />
         <package android:name="tw.com.youbike.plus" />
@@ -69,6 +71,12 @@
         <receiver
             android:name=".YouBikeTrackingActionReceiver"
             android:exported="false" />
+
+        <receiver android:name=".ElectionTrackingActionReceiver" android:exported="false" />
+        <service
+            android:name=".ElectionTrackingService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <service
             android:name=".LiveStatusNotificationListenerService"

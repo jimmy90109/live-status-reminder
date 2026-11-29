@@ -163,7 +163,7 @@ internal object GoogleRecorderNotificationExtractor {
         }
 
         val notification = statusBarNotification.notification
-        val promotionState = ClockTimerPromotionPolicy.evaluate(notification)
+        val promotionState = NotificationPromotionPolicy.evaluate(notification)
         val signals = RecorderSignals(
             channelId = notification.channelId,
             isOngoing = notification.flags and Notification.FLAG_ONGOING_EVENT != 0,

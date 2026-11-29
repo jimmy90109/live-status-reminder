@@ -20,13 +20,10 @@ object NotificationDebugPayloadStore {
     private val _linePayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
     private val _boltPayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
     private val _citymapperPayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
-    private val _taipeiMetroGoPayloads =
-        MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
     private val _taiwanTaxiPayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
     private val _foodpandaPayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
     private val _mcDonaldsPayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
     private val _uberEatsPayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
-    private val _clockPayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
     private val _taiwanPayPayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
     private val _youBikePayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
     private val _yptPayloads = MutableStateFlow<List<NotificationDebugPayload>>(emptyList())
@@ -41,13 +38,10 @@ object NotificationDebugPayloadStore {
     val linePayloads: StateFlow<List<NotificationDebugPayload>> = _linePayloads
     val boltPayloads: StateFlow<List<NotificationDebugPayload>> = _boltPayloads
     val citymapperPayloads: StateFlow<List<NotificationDebugPayload>> = _citymapperPayloads
-    val taipeiMetroGoPayloads: StateFlow<List<NotificationDebugPayload>> =
-        _taipeiMetroGoPayloads
     val taiwanTaxiPayloads: StateFlow<List<NotificationDebugPayload>> = _taiwanTaxiPayloads
     val foodpandaPayloads: StateFlow<List<NotificationDebugPayload>> = _foodpandaPayloads
     val mcDonaldsPayloads: StateFlow<List<NotificationDebugPayload>> = _mcDonaldsPayloads
     val uberEatsPayloads: StateFlow<List<NotificationDebugPayload>> = _uberEatsPayloads
-    val clockPayloads: StateFlow<List<NotificationDebugPayload>> = _clockPayloads
     val taiwanPayPayloads: StateFlow<List<NotificationDebugPayload>> = _taiwanPayPayloads
     val youBikePayloads: StateFlow<List<NotificationDebugPayload>> = _youBikePayloads
     val yptPayloads: StateFlow<List<NotificationDebugPayload>> = _yptPayloads
@@ -312,35 +306,6 @@ object NotificationDebugPayloadStore {
         _taiwanPayPayloads.update { current -> (listOf(payload) + current).take(MAX_ITEMS) }
     }
 
-    internal fun recordClock(
-        context: Context,
-        statusBarNotification: StatusBarNotification,
-        notificationText: String,
-        notificationTitle: String?,
-        notificationContentText: String?,
-        extraction: ClockTimerExtraction,
-    ) {
-        val update = extraction.update
-        val payload = createPayload(
-            context = context,
-            statusBarNotification = statusBarNotification,
-            notificationText = notificationText,
-            shortCriticalText = null,
-            notificationTitle = notificationTitle,
-            notificationContentText = notificationContentText,
-            parsedEvent = update?.state?.name ?: "NONE",
-            parsedPin = null,
-            parsedDetails = linkedMapOf(
-                "sourceKey" to update?.sourceKey.orEmpty(),
-                "source" to update?.source?.name.orEmpty(),
-                "endElapsedRealtimeMillis" to
-                    update?.endElapsedRealtimeMillis?.toString().orEmpty(),
-                "remainingMillis" to update?.remainingMillis?.toString().orEmpty(),
-            ) + extraction.diagnostics,
-        )
-        _clockPayloads.update { current -> (listOf(payload) + current).take(MAX_ITEMS) }
-    }
-
     fun recordUber(
         context: Context,
         statusBarNotification: StatusBarNotification,
@@ -394,31 +359,6 @@ object NotificationDebugPayloadStore {
             parsedDetails = linkedMapOf("lifecycle" to lifecycle),
         )
         _citymapperPayloads.update { current -> (listOf(payload) + current).take(MAX_ITEMS) }
-    }
-
-    fun recordTaipeiMetroGo(
-        context: Context,
-        statusBarNotification: StatusBarNotification,
-        notificationText: String,
-        notificationTitle: String?,
-        notificationContentText: String?,
-        lifecycle: String,
-    ) {
-        if (!BuildConfig.DEBUG) return
-        val payload = createPayload(
-            context = context,
-            statusBarNotification = statusBarNotification,
-            notificationText = notificationText,
-            shortCriticalText = statusBarNotification.notification.shortCriticalText?.toString(),
-            notificationTitle = notificationTitle,
-            notificationContentText = notificationContentText,
-            parsedEvent = lifecycle,
-            parsedPin = null,
-            parsedDetails = linkedMapOf("lifecycle" to lifecycle),
-        )
-        _taipeiMetroGoPayloads.update { current ->
-            (listOf(payload) + current).take(MAX_ITEMS)
-        }
     }
 
     internal fun recordLine(
@@ -590,10 +530,6 @@ object NotificationDebugPayloadStore {
         _citymapperPayloads.value = emptyList()
     }
 
-    fun clearTaipeiMetroGo() {
-        _taipeiMetroGoPayloads.value = emptyList()
-    }
-
     fun clearBolt() {
         _boltPayloads.value = emptyList()
     }
@@ -612,10 +548,6 @@ object NotificationDebugPayloadStore {
 
     fun clearUberEats() {
         _uberEatsPayloads.value = emptyList()
-    }
-
-    fun clearClock() {
-        _clockPayloads.value = emptyList()
     }
 
     fun clearTaiwanPay() {

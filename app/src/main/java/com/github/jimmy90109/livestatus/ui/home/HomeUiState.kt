@@ -49,8 +49,11 @@ internal class HomeUiState(
 internal val LocalHomeUiState = staticCompositionLocalOf<HomeUiState?> { null }
 
 @Composable
-internal fun rememberHomeUiState(requiredSettingsComplete: Boolean): HomeUiState {
-    val pager = rememberPagerState { APP_CATEGORY_PAGE_COUNT }
+internal fun rememberHomeUiState(
+    requiredSettingsComplete: Boolean,
+    initialPage: Int = CATEGORY_LIMITED,
+): HomeUiState {
+    val pager = rememberPagerState(initialPage = initialPage) { APP_CATEGORY_PAGE_COUNT }
     val pageScrolls = List(APP_CATEGORY_PAGE_COUNT) { rememberScrollState() }
     val tabsScroll = rememberScrollState()
     val railScroll = rememberScrollState()

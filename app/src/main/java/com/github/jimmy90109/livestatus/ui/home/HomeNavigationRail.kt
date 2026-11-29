@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.DeliveryDining
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.LocalTaxi
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.QrCode
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Settings
@@ -68,18 +69,20 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import com.github.jimmy90109.livestatus.R
 
-internal const val CATEGORY_TRANSIT_CODE = 0
-internal const val CATEGORY_DELIVERY = 1
-internal const val CATEGORY_RIDE = 2
-internal const val CATEGORY_NAVIGATION = 3
-internal const val CATEGORY_RENTAL = 4
-internal const val CATEGORY_SPORT = 5
-internal const val CATEGORY_TOOL = 6
-internal const val CATEGORY_MEDIA = 7
+internal const val CATEGORY_LIMITED = 0
+internal const val CATEGORY_TRANSIT_CODE = 1
+internal const val CATEGORY_DELIVERY = 2
+internal const val CATEGORY_RIDE = 3
+internal const val CATEGORY_NAVIGATION = 4
+internal const val CATEGORY_RENTAL = 5
+internal const val CATEGORY_SPORT = 6
+internal const val CATEGORY_TOOL = 7
+internal const val CATEGORY_MEDIA = 8
 
 internal data class AppCategory(val page: Int, @param:StringRes val labelRes: Int, val icon: ImageVector)
 
 internal val APP_CATEGORIES = listOf(
+    AppCategory(CATEGORY_LIMITED, R.string.app_category_limited, Icons.Rounded.Timer),
     AppCategory(CATEGORY_TRANSIT_CODE, R.string.app_category_transit_code, Icons.Rounded.QrCode),
     AppCategory(CATEGORY_DELIVERY, R.string.app_category_delivery, Icons.Rounded.DeliveryDining),
     AppCategory(CATEGORY_RIDE, R.string.app_category_ride, Icons.Rounded.LocalTaxi),
