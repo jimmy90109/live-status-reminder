@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="Shortcut Icon" type="image/x-icon" href="../favicon.ico" />
+  <title>中央選舉委員會計票資訊查詢網站</title>
+  <link rel="stylesheet" href="../assets/lib/bootstrap-4.6.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../assets/index_pc2-pc2.css" type="text/css">
+  <script src="../assets/index_pc2.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      window['VoteApp'].api.run('zh-TW', 'count', "../assets/def/tree-compiled.2026-local.min.json", {
+        "instanceName": "2026-local"
+      });
+    });
+  </script>
+</head>
+
+<body class="bg-pc">
+  <div class="skip-links-container">
+    <a href="#vote-nav" class="skip-link">跳至頁首</a>
+    <a href="#vote-main" class="skip-link">跳至主要內容</a>
+    <a href="#vote-frame-host" class="skip-link">跳至結果區塊</a>
+    <a href="#vote-footer" class="skip-link">跳至頁尾</a>
+  </div>
+  <div id="vote-content">
+    <header id="vote-nav" tabindex="-1">
+      <a class="accesskey-anchor" accesskey="1" aria-hidden="true" tabindex="-1">:::</a>
+      <img src="../assets/img/cec-logo-white.png" alt="中央選舉委員會" id="vote-nav-logo" />
+      <nav id="vote-nav-menu">
+        <a href="./indexP.html?cr=0" id="vote-nav-vote-mode-link" style="display:none">依選舉類別</a>
+        <a href="./indexP1.html" id="vote-nav-map-mode-link" style="display:none">依行政區別</a>
+        <a class="vote-nav-home" href="../../home/zh-TW/">回首頁</a>
+        <a href="../../home/zh-TW/sitemap.html" title="網站導覽">網站導覽</a>
+        <a href="../en/indexP.html" id="vote-nav-locale-link" title="Switch to English">English</a>
+        <a href="https://info.cec.gov.tw/" target="_blank" rel="noopener noreferrer" title="回中選會 （另開新視窗）"> 回中選會 （另開新視窗） </a>
+        <a href="../../2026-ref/zh-TW/indexP.html">全國性公民投票計票查詢</a>
+      </nav>
+    </header>
+    <div id="vote-header">
+      <div id="vote-header-title-wrap" class="vote-header-section">
+        <h1 class="vote-header-title">115年地方公職人員選舉</h1>
+      </div>
+      <div id="vote-header-actions" class="vote-header-section"></div>
+    </div>
+    <main id="vote-main" tabindex="-1">
+      <a class="accesskey-anchor" accesskey="2" aria-hidden="true" tabindex="-1">:::</a>
+      <div id="vote-menu"></div>
+      <div id="vote-main-result">
+        <a class="accesskey-anchor" accesskey="3" aria-hidden="true" tabindex="-1">:::</a>
+        <vote-frame-host-pc2 id="vote-frame-host" tabindex="-1"></vote-frame-host-pc2>
+      </div>
+    </main>
+  </div>
+  <footer id="vote-footer" role="contentinfo" tabindex="-1">
+    <div class="vote-footer-medium">
+      <a class="accesskey-anchor" accesskey="4" aria-hidden="true" tabindex="-1">:::</a>
+      <span class="str-block">開票結果以中央選舉委員會公告為準</span>
+    </div>
+    <div class="vote-footer-xxsmall">
+      <span class="str-block">2026 © 中央選舉委員會</span>
+      <span class="str-block">Powered by 中華電信</span>
+      <span class="str-block"><a href="./indexM.html" title="切換至行動版">行動版</a></span>
+    </div>
+  </footer>
+</body>
+
+</html>

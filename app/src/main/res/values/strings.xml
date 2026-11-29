@@ -330,8 +330,14 @@
     <string name="app_category_limited">期間限定</string>
     <string name="election_card_name">2026 縣市長開票</string>
     <string name="election_card_title">關注你所在縣市的開票進度</string>
-    <string name="election_card_description">只顯示目前票數最高的兩位候選人、票數差距與已完成投開票所比例。</string>
-    <string name="election_source_pending">尚未開放：官方即時資料來源仍待驗證，目前無法啟用追蹤。</string>
+    <string name="election_card_description">選擇縣市並開啟追蹤，在即時通知查看得票最高的兩位候選人、票數差距與投開票所回報進度。</string>
+    <string name="election_source_ready">資料來源：中央選舉委員會，約每分鐘更新。追蹤最晚於 11 月 29 日 00:00（台灣時間）停止；移除通知也會停止追蹤。開票結果以中選會公告為準。</string>
+    <string name="election_tracking_closed">追蹤已於 11 月 29 日 00:00（台灣時間）自動關閉，無法再次啟用。</string>
+    <string name="election_ended_badge">已結束</string>
+    <string name="election_ended_title">本次開票追蹤已結束</string>
+    <string name="election_ended_result_notice">最終開票結果請以中央選舉委員會公告為準。</string>
+    <string name="election_tracking_waiting">等待投開票所回報</string>
+    <string name="election_source_pending">目前無法啟動開票追蹤，請稍後再試。</string>
     <string name="election_select_county">選擇縣市</string>
     <string name="election_selected_county">追蹤縣市：%1$s</string>
     <string name="election_county_dialog">選擇一個縣市</string>
@@ -344,8 +350,7 @@
     <string name="election_candidate_line">%1$s　%2$s 票</string>
     <string name="election_gap">差距 %1$s 票</string>
     <string name="election_tied">目前同票</string>
-    <string name="election_station_progress">已完成投開票所 %1$d%%</string>
-    <string name="election_updated_at">更新於 %1$s</string>
+    <string name="election_station_progress">%1$d%%</string>
     <string name="election_waiting">等待開票資料</string>
     <string name="election_simulated_candidate_a">候選人甲（模擬）</string>
     <string name="election_simulated_candidate_b">候選人乙（模擬）</string>
@@ -355,11 +360,11 @@
         <item>南投縣</item><item>雲林縣</item><item>嘉義縣</item><item>屏東縣</item><item>宜蘭縣</item><item>花蓮縣</item>
         <item>臺東縣</item><item>澎湖縣</item><item>金門縣</item><item>連江縣</item>
     </string-array>
-    <string name="election_tracking_title">%1$s長 · %2$s</string>
+    <string name="election_tracking_title">%1$s長開票</string>
     <string name="election_tracking_idle">尚未開始追蹤</string>
     <string name="election_tracking_starting">正在取得開票資料</string>
     <string name="election_tracking_live">開票追蹤中</string>
-    <string name="election_tracking_retrying">更新失敗，正在重試；票數為最後成功資料</string>
+    <string name="election_tracking_retrying">更新失敗，稍後自動重試</string>
     <string name="election_tracking_completed">開票完成，已停止更新</string>
     <string name="election_tracking_paused">追蹤已暫停，請開啟 App 手動繼續</string>
     <string name="election_tracking_stale">資料已超過三分鐘未更新</string>

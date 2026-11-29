@@ -80,6 +80,8 @@ internal fun AppCard(
     labelColor: Color,
     foregroundColor: Color,
     actionColor: Color = labelColor,
+    actionsCollapsible: Boolean = true,
+    statusContent: (@Composable () -> Unit)? = null,
     additionalTags: (@Composable () -> Unit)? = null,
     notices: (@Composable ColumnScope.() -> Unit)? = null,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
@@ -88,7 +90,7 @@ internal fun AppCard(
     val darkTheme = isSystemInDarkTheme()
     val homeUiState = LocalHomeUiState.current
     var standaloneExpanded by rememberSaveable(appPackageName) { mutableStateOf(false) }
-    val expanded = homeUiState?.expandedPackages?.contains(appPackageName) ?: standaloneExpanded
+    val expanded = !actionsCollapsible || (homeUiState?.expandedPackages?.contains(appPackageName) ?: standaloneExpanded)
     val stateDescription = stringResource(
         if (expanded) R.string.app_card_expanded else R.string.app_card_collapsed,
     )
@@ -129,7 +131,10 @@ internal fun AppCard(
                 }
                 additionalTags?.invoke()
             }
-            if (installed && showEnabledSwitch) {
+            if (statusContent != null) {
+                Spacer(Modifier.width(8.dp))
+                statusContent()
+            } else if (installed && showEnabledSwitch) {
                 Switch(
                     checked = enabled,
                     onCheckedChange = rememberHapticToggleAction(onEnabledChange),
@@ -168,7 +173,7 @@ internal fun AppCard(
                 }
             }
         }
-        if (actions != null) {
+        if (actions != null && actionsCollapsible) {
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = rememberHapticAction(

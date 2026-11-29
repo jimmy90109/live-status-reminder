@@ -46,6 +46,56 @@ class ElectionTrackingServiceTest {
         }
     }
 
+    @Test fun userSwipingNotificationStopsTrackingWithoutReposting() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { assertTrue(ElectionTrackingService.start(it, ElectionCounty.TAIPEI, simulation = true)) }
+            awaitCondition { ElectionTrackingSession.state.value.phase == ElectionTrackingPhase.LIVE }
+            val automation = instrumentation.uiAutomation
+            val originalFlags = automation.serviceInfo.flags
+            automation.serviceInfo = automation.serviceInfo.apply {
+                flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+            fun shell(command: String) = automation.executeShellCommand(command).use {
+                java.io.FileInputStream(it.fileDescriptor).readBytes()
+            }
+            fun findTitle(node: android.view.accessibility.AccessibilityNodeInfo?): android.graphics.Rect? {
+                if (node == null) return null
+                if (node.isVisibleToUser && (node.text?.contains("模擬資料") == true || node.contentDescription?.contains("模擬資料") == true)) {
+                    return android.graphics.Rect().also { node.getBoundsInScreen(it) }
+                }
+                for (index in 0 until node.childCount) findTitle(node.getChild(index))?.let { return it }
+                return null
+            }
+            try {
+                shell("input keyevent KEYCODE_WAKEUP")
+                shell("wm dismiss-keyguard")
+                shell("input keyevent KEYCODE_HOME")
+                shell("cmd statusbar expand-notifications")
+                var bounds: android.graphics.Rect? = null
+                awaitCondition {
+                    bounds = automation.windows.asSequence().mapNotNull { it.root }
+                        .filter { it.packageName?.toString() == "com.android.systemui" }
+                        .mapNotNull { findTitle(it) }.firstOrNull()
+                    bounds != null
+                }
+                val width = context.resources.displayMetrics.widthPixels
+                val y = requireNotNull(bounds).centerY()
+                shell("input swipe ${width - 20} $y 20 $y 400")
+                awaitCondition { ElectionTrackingSession.state.value.phase == ElectionTrackingPhase.IDLE &&
+                    manager.activeNotifications.none { it.id == ElectionNotifications.TRACKING_NOTIFICATION_ID } }
+                // Wait past the next simulated polling interval to catch a late repost.
+                Thread.sleep(5_500)
+                assertEquals(ElectionTrackingPhase.IDLE, ElectionTrackingSession.state.value.phase)
+                assertTrue(manager.activeNotifications.none { it.id == ElectionNotifications.TRACKING_NOTIFICATION_ID })
+                assertFalse(context.getSharedPreferences("election_preferences", android.content.Context.MODE_PRIVATE)
+                    .getBoolean("tracking_requested", true))
+            } finally {
+                shell("cmd statusbar collapse")
+                automation.serviceInfo = automation.serviceInfo.apply { flags = originalFlags }
+            }
+        }
+    }
+
     @Test fun switchingCountyCannotPublishPreviousCountyResults() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { assertTrue(ElectionTrackingService.start(it, ElectionCounty.TAIPEI, simulation = true)) }
@@ -67,17 +117,47 @@ class ElectionTrackingServiceTest {
         }
     }
 
-    @Test fun officialTrackingCannotStartBeforeSourceIsVerified() {
+    @Test fun sessionDeadlineRemovesNotificationAndDoesNotRestoreTracking() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { assertFalse(ElectionTrackingService.start(it, ElectionCounty.TAIPEI)) }
-            assertFalse(ElectionTrackingSession.state.value.active)
+            scenario.onActivity {
+                ElectionTrackingSession.update(it, ElectionTrackingState(
+                    ElectionCounty.TAIPEI, phase = ElectionTrackingPhase.PAUSED, simulation = true,
+                    expiresAtMillis = System.currentTimeMillis() + 2_000,
+                ))
+                assertTrue(ElectionTrackingService.start(it, ElectionCounty.TAIPEI, simulation = true))
+            }
+            awaitCondition { ElectionTrackingSession.state.value.phase == ElectionTrackingPhase.LIVE }
+            val notification = manager.activeNotifications.single { it.id == ElectionNotifications.TRACKING_NOTIFICATION_ID }.notification
+            assertTrue(notification.timeoutAfter in 1..2_000)
+            awaitCondition(5_000) { ElectionTrackingSession.state.value.phase == ElectionTrackingPhase.IDLE &&
+                manager.activeNotifications.none { it.id == ElectionNotifications.TRACKING_NOTIFICATION_ID } }
+            ElectionTrackingSession.restore(context)
+            assertEquals(ElectionTrackingPhase.IDLE, ElectionTrackingSession.state.value.phase)
         }
+    }
+
+    @Test fun expiredInterruptedSessionIsClearedRatherThanOfferedForResume() {
+        context.getSharedPreferences("election_preferences", android.content.Context.MODE_PRIVATE).edit()
+            .putString("county", ElectionCounty.TAIPEI.name)
+            .putBoolean("tracking_requested", true)
+            .putLong("expires_at", System.currentTimeMillis() - 1)
+            .commit()
+        ElectionTrackingSession.restore(context)
+        assertEquals(ElectionTrackingPhase.IDLE, ElectionTrackingSession.state.value.phase)
+        assertFalse(context.getSharedPreferences("election_preferences", android.content.Context.MODE_PRIVATE)
+            .getBoolean("tracking_requested", true))
+    }
+
+    @Test fun officialSourceIsAvailableWithoutAutomaticallyStartingTracking() {
+        assertTrue(ElectionSources.official() is OfficialElectionSource)
+        assertFalse(ElectionTrackingSession.state.value.active)
     }
 
     @Test fun restoresInterruptedSessionWithoutPersistingVotesOrAutomaticallyStarting() {
         context.getSharedPreferences("election_preferences", android.content.Context.MODE_PRIVATE).edit()
             .putString("county", ElectionCounty.TAIPEI.name)
             .putBoolean("tracking_requested", true)
+            .putLong("expires_at", System.currentTimeMillis() + 60_000)
             .putBoolean("simulation", true)
             .commit()
         ElectionTrackingSession.restore(context)
@@ -88,7 +168,7 @@ class ElectionTrackingServiceTest {
     }
 
     /** Run with data_sync_fgs_timeout_duration shortened on an isolated emulator. */
-    @Test fun systemTimeoutPausesInsteadOfRestarting() {
+    @Test fun systemTimeoutRemovesNotificationInsteadOfRestarting() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("electionTimeoutTest") == "true")
         val settings = instrumentation.uiAutomation.executeShellCommand("dumpsys activity settings").use {
             java.io.FileInputStream(it.fileDescriptor).bufferedReader().readText()
@@ -101,14 +181,14 @@ class ElectionTrackingServiceTest {
             instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_HOME").use {
                 java.io.FileInputStream(it.fileDescriptor).readBytes()
             }
-            awaitCondition(15_000) { ElectionTrackingSession.state.value.phase == ElectionTrackingPhase.PAUSED }
+            awaitCondition(15_000) { ElectionTrackingSession.state.value.phase == ElectionTrackingPhase.IDLE }
             awaitCondition {
-                manager.activeNotifications.any { it.id == ElectionNotifications.TRACKING_NOTIFICATION_ID && it.notification.flags and Notification.FLAG_ONGOING_EVENT == 0 }
+                manager.activeNotifications.none { it.id == ElectionNotifications.TRACKING_NOTIFICATION_ID }
             }
             assertFalse(ElectionTrackingSession.state.value.active)
-            assertTrue(ElectionTrackingSession.state.value.simulation)
+            assertFalse(context.getSharedPreferences("election_preferences", android.content.Context.MODE_PRIVATE).getBoolean("tracking_requested", true))
         }
-        // Relaunch just as a user opening the launcher/paused notification would do.
+        // Only a new explicit foreground interaction can start another session.
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { assertTrue(ElectionTrackingService.start(it, ElectionCounty.TAIPEI, simulation = true)) }
             awaitCondition { ElectionTrackingSession.state.value.phase == ElectionTrackingPhase.LIVE }

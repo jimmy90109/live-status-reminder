@@ -1,5 +1,5 @@
 # Generated station-name index. Refresh with tools/update_youbike_station_index.py.
-# generatedAt=2026-11-21T14:46:01+00:00 source=TDX rows=9859
+# generatedAt=2026-11-28T09:22:01+00:00 source=TDX rows=9879
 YouBike2.0_(竹科)介壽路	HsinchuSciencePark
 YouBike2.0_(竹科)創新三路	HsinchuSciencePark
 YouBike2.0_(竹科)力行一路力行六路口	HsinchuSciencePark
@@ -431,6 +431,7 @@ YouBike2.0_中安保華一路口	Kaohsiung
 YouBike2.0_中安德仁路口	Kaohsiung
 YouBike2.0_中安桂平街口	Kaohsiung
 YouBike2.0_中寧公園	Taoyuan
+YouBike2.0_中寮公車站	Taichung
 YouBike2.0_中寮安溪城隍廟	ChiayiCounty
 YouBike2.0_中山1號科技總部	NewTaipei
 YouBike2.0_中山一和平路口	NewTaipei
@@ -1217,6 +1218,9 @@ YouBike2.0_元富一街/仁義街79巷口	NewTaipei
 YouBike2.0_元成公園	Tainan
 YouBike2.0_元昌公園	Tainan
 YouBike2.0_元智大學	Taoyuan
+YouBike2.0_元智大學(七館)	Taoyuan
+YouBike2.0_元智大學(二館)	Taoyuan
+YouBike2.0_元智大學(體育館)	Taoyuan
 YouBike2.0_元氣大鎮社區	NewTaipei
 YouBike2.0_元聖宮	Taoyuan
 YouBike2.0_先嗇宮	NewTaipei
@@ -1398,6 +1402,7 @@ YouBike2.0_八德三號社會住宅	Taoyuan
 YouBike2.0_八德中坡路口	Taipei
 YouBike2.0_八德中華路口	NewTaipei
 YouBike2.0_八德二天祥街口	Miaoli
+YouBike2.0_八德二號社會住宅	Taoyuan
 YouBike2.0_八德仁德公園	Taoyuan
 YouBike2.0_八德停車場	Kaohsiung
 YouBike2.0_八德八德路二段142巷口	Kaohsiung
@@ -2504,6 +2509,7 @@ YouBike2.0_國際二國際一路口	NewTaipei
 YouBike2.0_國際商工	Kaohsiung
 YouBike2.0_國順公園	Taipei
 YouBike2.0_園區重陽路口	Taipei
+YouBike2.0_園航園十街口	Taoyuan
 YouBike2.0_園道五地下停車場	HsinchuCity
 YouBike2.0_圓山大飯店	Kaohsiung
 YouBike2.0_圓山派出所	Taipei
@@ -3560,6 +3566,7 @@ YouBike2.0_市政府(文心樓)	Taichung
 YouBike2.0_市民大道二段5巷口	Taipei
 YouBike2.0_市民大道二段67巷口	Taipei
 YouBike2.0_市民大道八段532號	Taipei
+YouBike2.0_市民大道宜昌路口	Taichung
 YouBike2.0_市民安東街口	Taipei
 YouBike2.0_市民廣場	Taipei
 YouBike2.0_市民延吉街口	Taipei
@@ -4690,6 +4697,7 @@ YouBike2.0_文元公園	Tainan
 YouBike2.0_文光公園	Taipei
 YouBike2.0_文勇八德路口	Kaohsiung
 YouBike2.0_文化一文學路口	Taoyuan
+YouBike2.0_文化一樂善二路口	Taoyuan
 YouBike2.0_文化一路218號	Taoyuan
 YouBike2.0_文化一路75號	Taoyuan
 YouBike2.0_文化一路一段190巷口	NewTaipei
@@ -4851,6 +4859,7 @@ YouBike2.0_文華兒童公園	Kaohsiung
 YouBike2.0_文華公園	Tainan
 YouBike2.0_文華路86巷文華路口	Taichung
 YouBike2.0_文華高中(文心路)	Taichung
+YouBike2.0_文華高中(重慶路)	Taichung
 YouBike2.0_文萊崇德路口西北側	Kaohsiung
 YouBike2.0_文藻外語大學	Kaohsiung
 YouBike2.0_文藻外語大學正門	Kaohsiung
@@ -4890,6 +4899,7 @@ YouBike2.0_新光自強路口	Kaohsiung
 YouBike2.0_新光高中	Kaohsiung
 YouBike2.0_新勢公園	Taoyuan
 YouBike2.0_新化國中	Tainan
+YouBike2.0_新化地政事務所	Tainan
 YouBike2.0_新化果菜市場(觀光入口)	Tainan
 YouBike2.0_新化武德殿	Tainan
 YouBike2.0_新化體育公園	Tainan
@@ -5449,6 +5459,7 @@ YouBike2.0_朴子市金臻圖書館	ChiayiCounty
 YouBike2.0_朴子藝術公園	ChiayiCounty
 YouBike2.0_朴子轉運站	ChiayiCounty
 YouBike2.0_朴子醫院	ChiayiCounty
+YouBike2.0_李仔溪崁橋(航城路)	Taoyuan
 YouBike2.0_李科永紀念圖書館	Taichung
 YouBike2.0_杭州公園	Kaohsiung
 YouBike2.0_杭州南路一段101巷口	Taipei
@@ -5887,6 +5898,7 @@ YouBike2.0_楊梅行政園區	Taoyuan
 YouBike2.0_楊梅體育園區	Taoyuan
 YouBike2.0_楊逵文學紀念館	Tainan
 YouBike2.0_楓安公園	Taichung
+YouBike2.0_楓樹二號公園	Taoyuan
 YouBike2.0_楓樹公園	Taoyuan
 YouBike2.0_楓樹林	Taoyuan
 YouBike2.0_楓樹簡易公園	Taoyuan
@@ -6109,6 +6121,7 @@ YouBike2.0_民安西路252巷	NewTaipei
 YouBike2.0_民安西路468巷口	NewTaipei
 YouBike2.0_民安西路88巷口	NewTaipei
 YouBike2.0_民安鰲峰路口	Taichung
+YouBike2.0_民富十一街(桃林鐵路)	Taoyuan
 YouBike2.0_民富國小	HsinchuCity
 YouBike2.0_民康兒童公園	Kaohsiung
 YouBike2.0_民德國中(臨安路)	Tainan
@@ -6289,6 +6302,7 @@ YouBike2.0_水湳派出所	Taichung
 YouBike2.0_水湳生態公園	Taichung
 YouBike2.0_水湳轉運中心(中科路)	Taichung
 YouBike2.0_水湳轉運中心(經貿路)	Taichung
+YouBike2.0_水源水源路543巷口	Taichung
 YouBike2.0_水源路11_1號旁	Taipei
 YouBike2.0_水源路29巷/光華街口	NewTaipei
 YouBike2.0_水源青年路口	Taipei
@@ -7035,6 +7049,7 @@ YouBike2.0_環南新德街口	Taoyuan
 YouBike2.0_環南綜合市場	Taipei
 YouBike2.0_環南綜合市場(西藏路)	Taipei
 YouBike2.0_環南金陵路口	Taoyuan
+YouBike2.0_環太東中山路口	Taichung
 YouBike2.0_環山抽水站	Taipei
 YouBike2.0_環山路一段136巷口	Taipei
 YouBike2.0_環山路三段16巷口	Taipei
@@ -8889,6 +8904,7 @@ YouBike2.0_迪化休閒運動公園	Taipei
 YouBike2.0_迪卡儂新竹店(占梅路)	HsinchuCity
 YouBike2.0_迴龍商場	Taoyuan
 YouBike2.0_迴龍國中小	Taoyuan
+YouBike2.0_追分國小	Taichung
 YouBike2.0_追分車站	Taichung
 YouBike2.0_通北街65巷口	Taipei
 YouBike2.0_通安區民活動中心	Taipei
@@ -9312,6 +9328,7 @@ YouBike2.0_青埔兒十公園	Taoyuan
 YouBike2.0_青埔公10公園	Taoyuan
 YouBike2.0_青埔國中	Taoyuan
 YouBike2.0_青埔國小	Taoyuan
+YouBike2.0_青埔壘球場	Taoyuan
 YouBike2.0_青埔溝生態童玩公園	Kaohsiung
 YouBike2.0_青塘園	Taoyuan
 YouBike2.0_青山公園	Taichung
@@ -9487,6 +9504,7 @@ YouBike2.0_高鐵六路六家五路口	HsinchuCounty
 YouBike2.0_高鐵六路隘口三街口	HsinchuCounty
 YouBike2.0_高鐵北路一段高鐵站前路口	Taoyuan
 YouBike2.0_高鐵北青昇二街口	Taoyuan
+YouBike2.0_高鐵南永信路口	Taoyuan
 YouBike2.0_高鐵南路一段90巷口	Taoyuan
 YouBike2.0_高鐵台南站	Tainan
 YouBike2.0_高鐵嘉義站(保鐵六路)	ChiayiCounty
@@ -9804,6 +9822,7 @@ YouBike2.0_龍恩公園	NewTaipei
 YouBike2.0_龍慈游泳路口	Taoyuan
 YouBike2.0_龍慈路後寮一路口	Taoyuan
 YouBike2.0_龍慈路龍岡路三段281巷口	Taoyuan
+YouBike2.0_龍慈龍安五街口	Taoyuan
 YouBike2.0_龍東派出所	Taichung
 YouBike2.0_龍江平面停車場	Taipei
 YouBike2.0_龍江朱崙街口	Taipei
@@ -9841,6 +9860,7 @@ YouBike2.0_龍門公園	NewTaipei
 YouBike2.0_龍門公園	Taichung
 YouBike2.0_龍門廣場	Taipei
 YouBike2.0_龍門運動公園	NewTaipei
+YouBike2.0_龍門龍岡路口	Taoyuan
 YouBike2.0_龍門龍濱路口	NewTaipei
 YouBike2.0_龍騰斷橋	Miaoli
 YouBike2.0_龍鳳停車場	HsinchuCounty

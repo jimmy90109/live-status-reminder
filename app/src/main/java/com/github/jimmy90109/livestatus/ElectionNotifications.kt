@@ -11,10 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.github.jimmy90109.livestatus.ui.home.MainActivity
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 
 /** Shared rendering for foreground tracking, paused/final results, and explicit Debug previews. */
 internal object ElectionNotifications {
@@ -101,6 +98,7 @@ internal object ElectionNotifications {
     fun statusText(context: Context, state: ElectionTrackingState): String = context.getString(when (state.phase) {
         ElectionTrackingPhase.IDLE -> R.string.election_tracking_idle
         ElectionTrackingPhase.STARTING -> R.string.election_tracking_starting
+        ElectionTrackingPhase.WAITING -> R.string.election_tracking_waiting
         ElectionTrackingPhase.LIVE -> R.string.election_tracking_live
         ElectionTrackingPhase.RETRYING -> R.string.election_tracking_retrying
         ElectionTrackingPhase.COMPLETED -> R.string.election_tracking_completed
@@ -117,10 +115,8 @@ internal object ElectionNotifications {
         val lines = leaders.map {
             context.getString(R.string.election_candidate_line, it.name, numbers.format(it.votes))
         }
-        val time = result?.let {
-            SimpleDateFormat("HH:mm", Locale.TAIWAN).apply {
-                timeZone = TimeZone.getTimeZone("Asia/Taipei")
-            }.format(Date(it.updatedAtMillis))
+        val content = lines.joinToString(" · ").ifEmpty {
+            if (preview) context.getString(R.string.election_waiting) else statusText(context, state)
         }
         val details = listOfNotNull(
             result?.gap?.let {
@@ -128,8 +124,7 @@ internal object ElectionNotifications {
                 else context.getString(R.string.election_gap, numbers.format(it))
             },
             result?.let { context.getString(R.string.election_station_progress, it.stationProgressPercent) },
-            time?.let { context.getString(R.string.election_updated_at, it) },
-            if (preview) null else statusText(context, state),
+            if (!preview && lines.isNotEmpty()) statusText(context, state) else null,
             if (state.isStale(System.currentTimeMillis())) context.getString(R.string.election_tracking_stale) else null,
         ).joinToString(" · ")
         val open = PendingIntent.getActivity(
@@ -147,10 +142,10 @@ internal object ElectionNotifications {
             .setSmallIcon(R.drawable.ic_election_notification)
             .setContentTitle(
                 if (state.simulation) context.getString(R.string.election_simulation_title, countyLabel)
-                else context.getString(R.string.election_tracking_title, countyLabel, statusText(context, state)),
+                else context.getString(R.string.election_tracking_title, countyLabel),
             )
-            .setContentText(lines.joinToString(" · ").ifEmpty { context.getString(R.string.election_waiting) })
-            .setSubText(details)
+            .setContentText(content)
+            .setSubText(details.takeIf { it.isNotBlank() })
             .setContentIntent(open)
             .setCategory(Notification.CATEGORY_STATUS)
             .setOnlyAlertOnce(true)
@@ -158,6 +153,10 @@ internal object ElectionNotifications {
             .setWhen(result?.updatedAtMillis ?: System.currentTimeMillis())
             .setVisibility(Notification.VISIBILITY_PUBLIC)
         if (preview) builder.setTimeoutAfter(60_000)
+        else if (state.expiresAtMillis > 0) builder.setTimeoutAfter(
+            ElectionTrackingExpiry.remaining(state.expiresAtMillis, System.currentTimeMillis()).coerceAtLeast(1),
+        )
+        if (!preview) builder.setDeleteIntent(clear)
         if (state.active) builder.addAction(Notification.Action.Builder(
             null, context.getString(if (preview) R.string.election_clear_preview else R.string.election_tracking_stop), clear,
         ).build())
@@ -169,7 +168,11 @@ internal object ElectionNotifications {
                 setCriticalMetric(Notification.MetricStyle.METRIC_INDEX_NONE)
             })
         } else {
-            builder.setStyle(Notification.BigTextStyle().bigText((lines + details).joinToString("\n")))
+            // BigTextStyle replaces the collapsed body. Metadata stays solely in
+            // subText so SystemUI does not repeat it in the expanded body.
+            builder.setStyle(Notification.BigTextStyle().bigText(
+                if (lines.isEmpty()) content else lines.joinToString("\n"),
+            ))
         }
         if (state.active) {
             builder.setShortCriticalText(chipText(

@@ -8,17 +8,20 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 
 class ElectionTrackingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var trackingJob: Job? = null
+    private var expiryJob: Job? = null
     private var activeStartId = 0
     private var ownsSession = false
 
@@ -36,7 +39,17 @@ class ElectionTrackingService : Service() {
         ownsSession = true
         val previous = trackingJob
         previous?.cancel()
-        val initial = ElectionTrackingState(county, phase = ElectionTrackingPhase.STARTING, simulation = simulation)
+        expiryJob?.cancel()
+        val previousState = ElectionTrackingSession.state.value
+        val expiresAt = ElectionTrackingExpiry.deadline(
+            if (previousState.active || previousState.phase == ElectionTrackingPhase.PAUSED) previousState.expiresAtMillis else 0,
+            System.currentTimeMillis(),
+        )
+        val initial = ElectionTrackingState(county, phase = ElectionTrackingPhase.STARTING, simulation = simulation, expiresAtMillis = expiresAt)
+        if (ElectionTrackingExpiry.remaining(expiresAt, System.currentTimeMillis()) == 0L) {
+            expire()
+            return START_NOT_STICKY
+        }
         ElectionNotifications.createChannel(this)
         try {
             startForeground(
@@ -53,13 +66,26 @@ class ElectionTrackingService : Service() {
         }
         ElectionNotifications.clearPreview(this)
         ElectionTrackingSession.update(this, initial)
+        expiryJob = scope.launch {
+            delay(ElectionTrackingExpiry.remaining(expiresAt, System.currentTimeMillis()))
+            if (activeStartId == startId) expire()
+        }
         trackingJob = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 // Wait for cancellation to finish before starting another county's request.
                 previous?.join()
-                ElectionTracker(source, if (simulation) 5_000 else 60_000).run(county, simulation) { state ->
+                val timedSource = ElectionResultSource {
+                    if (ElectionTrackingExpiry.remaining(expiresAt, System.currentTimeMillis()) == 0L) {
+                        throw CancellationException("Election tracking window expired")
+                    }
+                    source.fetch(it)
+                }
+                ElectionTracker(timedSource, if (simulation) 5_000 else 60_000).run(county, simulation) { update ->
+                    val state = update.copy(expiresAtMillis = expiresAt)
                     if (activeStartId == startId && ElectionTrackingSession.state.value.active) {
-                        if (!canNotify(this@ElectionTrackingService)) {
+                        if (ElectionTrackingExpiry.remaining(expiresAt, System.currentTimeMillis()) == 0L) {
+                            expire()
+                        } else if (!canNotify(this@ElectionTrackingService)) {
                             pause(state)
                         } else {
                             ElectionTrackingSession.update(this@ElectionTrackingService, state)
@@ -75,7 +101,8 @@ class ElectionTrackingService : Service() {
                 }
             } finally {
                 if (scope.isActive && activeStartId == startId && ElectionTrackingSession.state.value.active) {
-                    pause(ElectionTrackingSession.state.value)
+                    if (ElectionTrackingExpiry.remaining(expiresAt, System.currentTimeMillis()) == 0L) expire()
+                    else pause(ElectionTrackingSession.state.value)
                 }
             }
         }
@@ -85,13 +112,23 @@ class ElectionTrackingService : Service() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         // The system's dataSync budget is shared across service starts. Never restart here.
-        val state = ElectionTrackingSession.state.value
-        if (state.active) pause(state) else stopSelf()
+        expire()
+    }
+
+    private fun expire() {
+        activeStartId = 0
+        trackingJob?.cancel()
+        expiryJob?.cancel()
+        ElectionTrackingSession.stop(this)
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        ElectionNotifications.clearTracking(this)
+        stopSelf()
     }
 
     private fun pause(state: ElectionTrackingState) {
         activeStartId = 0
         trackingJob?.cancel()
+        expiryJob?.cancel()
         val paused = state.copy(phase = ElectionTrackingPhase.PAUSED)
         ElectionTrackingSession.update(this, paused)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -119,6 +156,7 @@ class ElectionTrackingService : Service() {
 
         /** Call only from an explicit interaction in a visible activity. */
         internal fun start(context: Context, county: ElectionCounty, simulation: Boolean = false): Boolean {
+            if (System.currentTimeMillis() >= ElectionTrackingExpiry.CUTOFF_MILLIS) return false
             if (!canNotify(context) || (simulation && !BuildConfig.DEBUG) || (!simulation && ElectionSources.official() == null)) return false
             val intent = Intent(context, ElectionTrackingService::class.java).setAction(ACTION_START)
                 .putExtra(EXTRA_COUNTY, county.name).putExtra(EXTRA_SIMULATION, simulation)

@@ -28,6 +28,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -120,7 +121,10 @@ class AdaptiveHomeTest {
         return restoration
     }
 
-    @Test fun limitedCategoryIsFirstAndElectionCannotBeEnabledWithoutVerifiedSource() {
+    @Test fun limitedCategoryIsFirstAndElectionRequiresCountySelection() {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("election_preferences", android.content.Context.MODE_PRIVATE)
+            .edit().clear().commit()
         width.value = 1000.dp
         showHome(initialPage = CATEGORY_LIMITED)
         compose.runOnIdle {
@@ -130,13 +134,65 @@ class AdaptiveHomeTest {
         compose.onNodeWithTag("rail_category_$CATEGORY_LIMITED").assertIsSelected()
         val card = hasAnyAncestor(hasTestTag("app_card_$ELECTION_CARD_ID"))
         compose.onNode(isToggleable() and card).assertIsOff().assertIsNotEnabled()
-        compose.onNodeWithText("尚未開放：官方即時資料來源仍待驗證，目前無法啟用追蹤。")
+        compose.onNode(hasText("選擇縣市") and card).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("試用即時通知功能") and card).assertDoesNotExist()
+        compose.onNodeWithText("資料來源：中央選舉委員會，約每分鐘更新。追蹤最晚於 11 月 29 日 00:00（台灣時間）停止；移除通知也會停止追蹤。開票結果以中選會公告為準。")
             .performScrollTo().assertIsDisplayed()
         saveScreenshot("limited-election-wide")
         compose.runOnIdle { width.value = 360.dp; fontScale.value = 2f; dark.value = true }
         compose.onNode(isToggleable() and card).assertIsOff().assertIsNotEnabled()
         compose.onNodeWithTag("app_card_$ELECTION_CARD_ID").performScrollTo().assertIsDisplayed()
         saveScreenshot("limited-election-phone-dark-font-200")
+    }
+
+    @Test fun electionAfterMidnightShowsEndedCardWithoutAnyRestartControls() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val preferences = context.getSharedPreferences("election_preferences", android.content.Context.MODE_PRIVATE)
+        preferences.edit().putString("county", "TAIPEI").putBoolean("tracking_requested", true)
+            .putLong("expires_at", System.currentTimeMillis() + 60_000).commit()
+        width.value = 360.dp
+        height.value = 900.dp
+        compose.setContent {
+            val configuration = Configuration(LocalConfiguration.current).apply {
+                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    if (dark.value) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            CompositionLocalProvider(
+                LocalConfiguration provides configuration,
+                LocalDensity provides Density(1f, fontScale.value),
+            ) {
+                LiveStatusTheme {
+                    androidx.compose.foundation.lazy.LazyColumn(Modifier.requiredSize(width.value, height.value)) {
+                        item {
+                            ElectionCard(notificationPermission = true, nowMillis = {
+                                com.github.jimmy90109.livestatus.ElectionTrackingExpiry.CUTOFF_MILLIS
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        val tag = "app_card_$ELECTION_CARD_ID"
+        val card = hasAnyAncestor(hasTestTag(tag))
+        fun assertClosed() {
+            compose.onNodeWithText("已結束").assertIsDisplayed()
+            compose.onNodeWithText("本次開票追蹤已結束").assertIsDisplayed()
+            compose.onNodeWithText("追蹤縣市：臺北市").assertDoesNotExist()
+            compose.onAllNodes(isToggleable() and card).assertCountEquals(0)
+            compose.onAllNodes(hasClickAction() and card).assertCountEquals(0)
+            compose.onNodeWithText("選擇縣市").assertDoesNotExist()
+            compose.onNodeWithText("模擬背景開票追蹤").assertDoesNotExist()
+            compose.onNodeWithText("預覽模擬開票通知").assertDoesNotExist()
+        }
+        assertClosed()
+        saveScreenshot("election-ended-light", tag)
+        compose.runOnIdle { dark.value = true; fontScale.value = 2f }
+        assertClosed()
+        saveScreenshot("election-ended-dark-font-200", tag)
+        compose.runOnIdle {
+            assertTrue(!preferences.getBoolean("tracking_requested", true))
+            assertTrue(!com.github.jimmy90109.livestatus.ElectionTrackingSession.state.value.active)
+        }
     }
 
     @Test fun narrowPushPermissionGrantInitializesHeroBeforeRendering() {
@@ -585,8 +641,9 @@ class AdaptiveHomeTest {
         compose.onNodeWithTag("rail_category_$CATEGORY_LIMITED").assertIsSelected()
     }
 
-    private fun saveScreenshot(name: String) {
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+    private fun saveScreenshot(name: String, tag: String? = null) {
+        val node = if (tag == null) compose.onRoot() else compose.onNodeWithTag(tag)
+        val bitmap = node.captureToImage().asAndroidBitmap()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val outputPath = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
         val outputDirectory = outputPath?.let(::File)

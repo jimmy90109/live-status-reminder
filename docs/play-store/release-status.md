@@ -8,12 +8,71 @@
 | --- | --- |
 | Alpha 最新上傳 | `2608060 (1.0.6)`，2026-08-06 已發布 |
 | Alpha 最新通過 | `2608060 (1.0.6)`，2026-08-06 23:46 通過審查並可供測試人員使用 |
-| 公開測試最新發布 | `2611210 (1.4.0)`；2026-11-22 經 Play API 確認為已發布 |
+| 公開測試最新發布 | `2611281 (1.4.1)`；2026-11-29 使用者回報過審，Play API 確認為已發布 |
 | 公開測試待審 | 無 |
 | Production | `2611210 (1.4.0)`；2026-11-22 經 Play API 確認為已發布；實際上線時間與 rollout 比例未由此 API 回傳 |
 | Production 待審 | 無 |
 
 Google Play：<https://play.google.com/store/apps/details?id=com.github.jimmy90109.livestatus>
+
+## 1.4.1 通知文案簡化公測發布（2611281）
+
+| 項目 | 紀錄 |
+| --- | --- |
+| 狀態 | 2026-11-28 提交 Beta 公開測試；2026-11-29 使用者回報過審，Play API 確認 `RELEASE_LIFECYCLE_STATE_PUBLISHED`。軌道內 100%，實際過審／上線時間未由 API 回傳；未操作 Production |
+| 實際變更 | 通知票所進度縮為百分比，移除更新時間與冗長的已回報標籤，保留票差；發布說明沿用上一版，不提選舉 |
+| 來源 revision | `7585d860b3540570d4d803043670c5041795ff82` 加未提交變更；來源輸入 SHA-256 `351ccc56cc7faa215e59c0375dfb8b4ebfeeb7b3ab04fbc579dce98691a8d43d`（計算範圍同下版） |
+| AAB | `/tmp/LiveStatus-1.4.1-2611281/LiveStatus-1.4.1-2611281.aab` |
+| AAB SHA-256 | `4c594d9bfdab55ad9b2cfde005d664eaf7255c3f523a693f0a0bf7130a07b8c8`；Play 上傳回傳一致 |
+| Native debug symbols | `/tmp/LiveStatus-1.4.1-2611281/native-debug-symbols-1.4.1-2611281.zip`；同建置，已上傳 |
+| Symbols SHA-256 | `40892a3aebbf3c585eb4d5a0c4594d6ed9f39b55d63428839d99c7c13e9ff973` |
+| YouBike 索引 | `generatedAt=2026-11-28T09:22:01+00:00`，9,879 筆，14 服務區域；相較 2611280 站點新增 0、移除 0 |
+| 本機驗證 | `python3 tools/update_youbike_station_index.py`、`./gradlew verifyReleaseSigning test lintRelease bundleRelease`、`jarsigner -verify`、`git diff --check` 均通過；380 tests、0 failures、0 errors，簽章自簽／無時間戳為既有警告 |
+| Play 驗證 | 版本與 package 核對成功，預檢 0 blocking、4 warnings、2 Console 人工確認項目；同一 edit 上傳 AAB／symbols、設定 Beta、validate、送審 commit 成功 |
+| 人工檢查限制 | 未操作 Console；API 無法完整驗證資料安全、政策聲明、裝置支援、國家／地區及測試者設定。本輪未新增權限或資料流 |
+| 後續 | 公測已發布；Production、Git commit／push 等後續階段尚未執行 |
+
+## 1.4.1 官方資料更新送審（2611280）
+
+2026-11-28 本輪送審前讀回，API 已確認此版本為 `RELEASE_LIFECYCLE_STATE_PUBLISHED`。下表保留提交時紀錄。
+
+| 項目 | 紀錄 |
+| --- | --- |
+| 狀態 | 2026-11-28 Beta 公開測試提交成功，API 讀回 `RELEASE_LIFECYCLE_STATE_IN_REVIEW`；軌道內 100%，未操作 Production |
+| 來源 revision | `7585d860b3540570d4d803043670c5041795ff82` 加目前未提交變更；來源輸入 SHA-256 `64334c9af47eaa01e3259268f3801a65d62973fbc29a1f013c16d083a3d6668b`（app/src、Gradle 設定及 wrapper 路徑與內容） |
+| 實際內容 | 官方 CC／TC 真實資料串接、零回報等待、午夜截止、手動移除停止、已結束介面；22 縣市實際 HTML 解析成功，Pixel 9 背景資料時間持續前進。尚未驗證非零實際票數與排名變化 |
+| 發布說明 | 延續 1.4.1 移除 Google 時鐘／台北捷運 GO 專用支援及更新 YouBike 資料；依使用者要求不提選舉功能 |
+| AAB | `/tmp/LiveStatus-1.4.1-2611280/LiveStatus-1.4.1-2611280.aab` |
+| AAB SHA-256 | `9c4d578b6684841e0a192d0d1e1c7be362cf0e9ef0d5fda19ef45bcb1a13b747`；Play 回傳雜湊一致 |
+| Native debug symbols | `/tmp/LiveStatus-1.4.1-2611280/native-debug-symbols-1.4.1-2611280.zip`；同建置，ABI／函式庫路徑，已上傳 |
+| Symbols SHA-256 | `376075c8313f7f420670c22b6c4978cc762ca61b6ede4dfc052c8607bef3000f` |
+| YouBike 索引 | `generatedAt=2026-11-28T08:39:01+00:00`，9,879 筆；與前一份 2611270 準備產物站點內容相同，相較 Git HEAD 新增 20、移除 0，服務區域完整 |
+| 本機驗證 | `python3 tools/update_youbike_station_index.py` 成功；`./gradlew verifyReleaseSigning test lintRelease bundleRelease` 成功，380 tests、0 failures、0 errors；`jarsigner -verify` 通過（既有自簽與無時間戳警告）；`git diff --check` 通過 |
+| Play 驗證 | `gplay validate` 核對 package、1.4.1／2611280、minSdk 36、targetSdk 37，0 blocking、4 warnings、2 Console 人工確認項目；同一 edit 的 AAB、nativeCode symbols、Beta 設定、validate 及送審 commit 全部成功 |
+| 人工檢查限制 | 本輪未操作 Console；API 無法確認資料安全表單、政策聲明、裝置支援損失、國家／地區與測試者設定。隱私及資料安全本機文件已更新，不將 API 預檢視為上述項目均已確認 |
+| 後續 | 等使用者回報審查結果或要求查詢後再續接；不輪詢、不自動發布 Production；本輪未 commit／push Git |
+
+## 1.4.1 舊產物歷程（2611270）
+
+2026-11-28 使用者另以 Console 操作後回報公測已過審；本輪 Play API 已確認此版本為 `RELEASE_LIFECYCLE_STATE_PUBLISHED`。下表保留較早 CLI 操作紀錄。
+
+| 項目 | 紀錄 |
+| --- | --- |
+| 版本 | `2611270 (1.4.1)`；2026-11-28 已上傳至未提交的 Beta edit，尚未送審 |
+| 來源 revision | `7585d860b3540570d4d803043670c5041795ff82`；分支 `codex/limited-election-live-update`，包含期間限定準備功能，正式追蹤仍不可啟用；建置時另含未提交版本與 YouBike 索引變更 |
+| 發布說明 | 移除 Google 時鐘／台北捷運 GO 專用支援、更新 YouBike 資料；未提選舉功能。商店完整說明同步精簡為 2,394 字並移除上述已停用支援 |
+| AAB | `app/build/outputs/bundle/release/app-release.aab` |
+| AAB SHA-256 | `8d0b19507d72a5a32cf407c8dffe500aaa4b6b5a974998595bba41c9a25ae980`；Play 上傳回傳雜湊一致 |
+| Native debug symbols | `app/build/outputs/native-debug-symbols/release/native-debug-symbols-play-1.4.1-2611270.zip`；同一建置，ZIP 路徑為 ABI／函式庫名稱 |
+| Symbols SHA-256 | `207aa4742d25e257c9b2c9993d709ebdcb6eaf7287ce5aeb05447e0f6b8666ba` |
+| YouBike 索引 | `generatedAt=2026-11-27T15:47:01+00:00`，TDX 來源 9,879 筆；新增 20 筆、移除 0 筆，服務區域未減少 |
+| 本機驗證 | `./gradlew verifyReleaseSigning test lintRelease bundleRelease` 成功；JVM 結果共 362 tests、0 failures、0 errors；`jarsigner -verify` 通過（自簽憑證／無時間戳為既有警告）；Beta `gplay validate` 核對版本、minSdk=36、targetSdk=37，0 blocking、4 warnings、2 manual follow-up；`git diff --check` 通過 |
+| Play 已完成 | 同一 edit 的 AAB、nativeCode symbols、zh-TW 商店說明上傳／更新成功；Beta 設為 `completed`（軌道內 100%）、版本 2611270，已讀回核對 |
+| 阻擋狀態 | `gplay edits validate` 連續兩次回傳 HTTP 403 `The caller does not have permission`；未執行 commit，尚未提交審查。認證 doctor 正常，edit 仍有效；403 原因尚未確定；CLI 的權限提示為推測，不能據此認定帳號權限遭移除。使用者截圖確認帳號有效，AAB／symbols／listing／track 寫入均已成功；仍需核對該 App 實際權限及 Console 前景服務聲明後續接原 edit，不要重複上傳 |
+| 已發布 Beta | 讀回仍為 `2611210 (1.4.0)`／`RELEASE_LIFECYCLE_STATE_PUBLISHED` |
+| Play 人工確認 | Safari 電腦操作未獲允許，尚未檢查 Console 發布總覽、裝置支援、國家／地區、測試者設定與政策聲明（含新宣告的 dataSync 前景服務）；不能將 CLI preflight 視為政策聲明已完成 |
+| 模擬示範影片 | 2026-11-28 已以獨立的一般 Pixel 9 模擬器（Android 17）錄製 Debug 流程；52 秒、720×1616、H.264，包含使用者選縣市及主動啟動、背景更新、模擬完成、再次啟動與通知停止；停止後通知已清除，服務查詢未見 ElectionTrackingService。影片路徑 `/tmp/LiveStatus-1.4.1-2611270/LiveStatus-1.4.1-foreground-service-demo-Pixel9.mp4`；SHA-256 `08fea0790c0a991c73de393f16257af4b38af17947a461c1cdf373f77e4ae63a`；已完整解碼無錯誤。尚未上傳影片或完成 Console 聲明，仍未送審；影片中的模擬入口與來源僅存在 Debug 版，不能描述為送審 AAB 已可操作的正式功能 |
+| Production | 未修改 |
 
 ## 1.4.0 發版產物（2611210）
 
@@ -213,6 +272,7 @@ Google Play：<https://play.google.com/store/apps/details?id=com.github.jimmy901
 
 | 日期 | 軌道 | 版本 | 狀態 |
 | --- | --- | --- | --- |
+| 2026-11-29 | 公開測試 | `2611281 (1.4.1)` | 使用者回報過審；Play API 確認已發布，實際過審／上線時間未由 API 回傳 |
 | 2026-11-22 | Production／公開測試 | `2611210 (1.4.0)` | 使用者回報已過審；Play API 確認兩軌道均已發布，實際上線時間與 Production rollout 比例未由此 API 回傳 |
 | 2026-11-21 | 公開測試 | `2611210 (1.4.0)` | Signed AAB 與 native debug symbols 已上傳，設定軌道內 100% 推出並送審；2026-11-22 經 Play API 確認為已發布 |
 | 2026-11-19 | Production／公開測試 | `2611090 (1.3.2)` | 使用者回報已過審；Play API 確認兩軌道均已發布，實際上線時間與 Production rollout 比例未由此 API 回傳 |

@@ -11,6 +11,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ElectionNotificationsTest {
+    @Test fun trackingStatusIsNotRepeatedInTitleSubtitleAndExpandedBody() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        for (phase in listOf(ElectionTrackingPhase.STARTING, ElectionTrackingPhase.WAITING,
+            ElectionTrackingPhase.RETRYING, ElectionTrackingPhase.PAUSED)) {
+            val state = ElectionTrackingState(ElectionCounty.TAIPEI, phase = phase)
+            val notification = ElectionNotifications.buildTracking(context, state)
+            val status = ElectionNotifications.statusText(context, state)
+            assertEquals("臺北市長開票", notification.extras.getCharSequence(Notification.EXTRA_TITLE))
+            assertEquals(status, notification.extras.getCharSequence(Notification.EXTRA_TEXT))
+            assertEquals(null, notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
+            // Android displays bigText instead of text when expanded, not alongside it.
+            assertEquals(status, notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT))
+        }
+    }
+
     @Test fun previewIsLabeledAndOnlyDisplaysCurrentTopTwo() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val result = ElectionResult(

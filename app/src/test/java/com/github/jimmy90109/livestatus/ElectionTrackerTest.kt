@@ -67,6 +67,31 @@ class ElectionTrackerTest {
         assertEquals(ElectionTrackingPhase.COMPLETED, states.last().phase)
     }
 
+    @Test fun unpublishedDataWaitsWithoutInventingVotesAndRecovers() = runBlocking {
+        val (states, waits) = replay(ElectionNotPublishedException(), result(2, complete = true))
+        val waiting = states.single { it.phase == ElectionTrackingPhase.WAITING }
+        assertTrue(waiting.active)
+        assertNull(waiting.result)
+        assertEquals(listOf(60_000L), waits)
+        assertEquals(ElectionTrackingPhase.COMPLETED, states.last().phase)
+    }
+
+    @Test fun preCountRegressionPreservesExistingVotesAsRetry() = runBlocking {
+        val (states, _) = replay(result(), ElectionNotPublishedException(), result(2, complete = true))
+        assertFalse(states.any { it.phase == ElectionTrackingPhase.WAITING })
+        assertEquals(1_152_555, states.single { it.phase == ElectionTrackingPhase.RETRYING }.result!!.leaders.single().votes)
+    }
+
+    @Test fun publishedZeroStationSnapshotWaitsWithoutShowingRankings() = runBlocking {
+        val zero = result().copy(candidates = listOf(ElectionCandidate(1, "甲", 0)), reportedStations = 0)
+        val (states, waits) = replay(zero, result(2, complete = true))
+        val waiting = states.single { it.phase == ElectionTrackingPhase.WAITING }
+        assertEquals(zero, waiting.result)
+        assertTrue(waiting.active)
+        assertTrue(waiting.result!!.leaders.isEmpty())
+        assertEquals(listOf(60_000L), waits)
+    }
+
     @Test fun cancellationDuringFetchDoesNotRetryOrPublishLateResults() = runBlocking {
         val started = CompletableDeferred<Unit>()
         val states = mutableListOf<ElectionTrackingState>()

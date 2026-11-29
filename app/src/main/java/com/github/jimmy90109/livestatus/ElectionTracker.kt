@@ -8,16 +8,17 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal enum class ElectionTrackingPhase { IDLE, STARTING, LIVE, RETRYING, COMPLETED, PAUSED }
+internal enum class ElectionTrackingPhase { IDLE, STARTING, WAITING, LIVE, RETRYING, COMPLETED, PAUSED }
 
 internal data class ElectionTrackingState(
     val county: ElectionCounty? = null,
     val result: ElectionResult? = null,
     val phase: ElectionTrackingPhase = ElectionTrackingPhase.IDLE,
     val simulation: Boolean = false,
+    val expiresAtMillis: Long = 0,
 ) {
     val active: Boolean
-        get() = phase in setOf(ElectionTrackingPhase.STARTING, ElectionTrackingPhase.LIVE, ElectionTrackingPhase.RETRYING)
+        get() = phase in setOf(ElectionTrackingPhase.STARTING, ElectionTrackingPhase.WAITING, ElectionTrackingPhase.LIVE, ElectionTrackingPhase.RETRYING)
 
     fun isStale(nowMillis: Long): Boolean = result?.let { nowMillis - it.updatedAtMillis > 180_000 } ?: false
 }
@@ -51,6 +52,17 @@ internal class ElectionTracker(
                 require(fetched.county == county)
                 require(last == null || fetched.updatedAtMillis >= last.updatedAtMillis)
                 fetched
+            } catch (_: ElectionNotPublishedException) {
+                // Only a verified pre-count page can produce WAITING. A missing
+                // result during counting is an error, never an invented zero.
+                if (last == null) {
+                    failures = 0
+                    onUpdate(ElectionTrackingState(county, phase = ElectionTrackingPhase.WAITING, simulation = simulation))
+                    sleep(intervalMillis)
+                    continue
+                }
+                failures = (failures + 1).coerceAtMost(4)
+                null
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -66,7 +78,11 @@ internal class ElectionTracker(
                 last = result
                 onUpdate(ElectionTrackingState(
                     county, result,
-                    if (result.complete) ElectionTrackingPhase.COMPLETED else ElectionTrackingPhase.LIVE,
+                    when {
+                        result.complete -> ElectionTrackingPhase.COMPLETED
+                        result.reportedStations == 0 -> ElectionTrackingPhase.WAITING
+                        else -> ElectionTrackingPhase.LIVE
+                    },
                     simulation,
                 ))
                 if (result.complete) return
