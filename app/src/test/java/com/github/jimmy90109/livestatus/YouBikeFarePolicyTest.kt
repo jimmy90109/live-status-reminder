@@ -16,6 +16,7 @@ class YouBikeFarePolicyTest {
             YouBikeRegion.TAIPEI,
             YouBikeRegion.NEW_TAIPEI,
             YouBikeRegion.HSINCHU_CITY,
+            YouBikeRegion.HSINCHU_SCIENCE_PARK,
             YouBikeRegion.MIAOLI,
             YouBikeRegion.TAICHUNG,
         ).forEach { region ->
@@ -40,7 +41,7 @@ class YouBikeFarePolicyTest {
     fun chargesBaseFareWithoutGeneralMemberSubsidy() {
         listOf(
             YouBikeRegion.HSINCHU_COUNTY,
-            YouBikeRegion.HSINCHU_SCIENCE_PARK,
+            YouBikeRegion.TAINAN,
         ).forEach { region ->
             assertEquals(10, estimate(0, region).amount)
             assertEquals(10, estimate(halfHour, region).amount)
@@ -60,11 +61,13 @@ class YouBikeFarePolicyTest {
     }
 
     @Test
-    fun appliesElectricFirstHalfHourSubsidyInThreeRegions() {
+    fun appliesElectricFirstHalfHourSubsidyInSubsidizedRegions() {
         listOf(
             YouBikeRegion.HSINCHU_CITY,
+            YouBikeRegion.HSINCHU_SCIENCE_PARK,
             YouBikeRegion.MIAOLI,
             YouBikeRegion.TAICHUNG,
+            YouBikeRegion.KAOHSIUNG,
         ).forEach { region ->
             assertEquals(10, electricEstimate(0, region).amount)
             assertEquals(10, electricEstimate(halfHour, region).amount)
@@ -79,7 +82,8 @@ class YouBikeFarePolicyTest {
             YouBikeRegion.NEW_TAIPEI,
             YouBikeRegion.TAOYUAN,
             YouBikeRegion.HSINCHU_COUNTY,
-            YouBikeRegion.HSINCHU_SCIENCE_PARK,
+            YouBikeRegion.TAINAN,
+            YouBikeRegion.PINGTUNG,
         ).forEach { region ->
             assertEquals(20, electricEstimate(0, region).amount)
         }
@@ -159,41 +163,84 @@ class YouBikeFarePolicyTest {
         val beforeExpiry = taipeiMillis(2026, 12, 31, 23, 50)
         val afterExpiry = taipeiMillis(2027, 1, 1, 0, 0)
 
+        listOf(YouBikeRegion.CHIAYI_CITY, YouBikeRegion.CHIAYI_COUNTY).forEach { region ->
+            val beforeStandard = requireNotNull(
+                YouBikeFarePolicy.estimate(beforeExpiry, beforeExpiry, region),
+            )
+            assertEquals(0, beforeStandard.amount)
+            assertEquals(beforeExpiry + halfHour, beforeStandard.nextBoundaryMillis)
+            assertEquals(10, beforeStandard.nextAmount)
+
+            assertEquals(
+                10,
+                requireNotNull(
+                    YouBikeFarePolicy.estimate(beforeExpiry, beforeExpiry + halfHour + 1, region),
+                ).amount,
+            )
+            assertEquals(
+                10,
+                requireNotNull(
+                    YouBikeFarePolicy.estimate(
+                        beforeExpiry,
+                        beforeExpiry,
+                        region,
+                        YouBikeVehicleType.ELECTRIC_2_0E,
+                    ),
+                ).amount,
+            )
+
+            val afterStandard = requireNotNull(
+                YouBikeFarePolicy.estimate(afterExpiry, afterExpiry, region),
+            )
+            assertEquals(10, afterStandard.amount)
+            assertEquals(afterExpiry + halfHour, afterStandard.nextBoundaryMillis)
+            assertEquals(20, afterStandard.nextAmount)
+
+            val afterElectric = requireNotNull(
+                YouBikeFarePolicy.estimate(
+                    afterExpiry,
+                    afterExpiry,
+                    region,
+                    YouBikeVehicleType.ELECTRIC_2_0E,
+                ),
+            )
+            assertEquals(20, afterElectric.amount)
+            assertEquals(afterExpiry + halfHour, afterElectric.nextBoundaryMillis)
+            assertEquals(40, afterElectric.nextAmount)
+        }
+    }
+
+    @Test
+    fun keepsOtherRegionsStableInto2027() {
+        val year2027 = taipeiMillis(2027, 1, 1, 0, 0)
+
         assertEquals(
             0,
             requireNotNull(
-                YouBikeFarePolicy.estimate(
-                    beforeExpiry,
-                    beforeExpiry,
-                    YouBikeRegion.CHIAYI_CITY,
-                ),
+                YouBikeFarePolicy.estimate(year2027, year2027, YouBikeRegion.HSINCHU_SCIENCE_PARK),
             ).amount,
         )
         assertEquals(
             10,
             requireNotNull(
                 YouBikeFarePolicy.estimate(
-                    beforeExpiry,
-                    beforeExpiry + halfHour + 1,
-                    YouBikeRegion.CHIAYI_CITY,
-                ),
-            ).amount,
-        )
-        assertEquals(
-            10,
-            requireNotNull(
-                YouBikeFarePolicy.estimate(afterExpiry, afterExpiry, YouBikeRegion.CHIAYI_COUNTY),
-            ).amount,
-        )
-        assertEquals(
-            20,
-            requireNotNull(
-                YouBikeFarePolicy.estimate(
-                    afterExpiry,
-                    afterExpiry,
-                    YouBikeRegion.CHIAYI_COUNTY,
+                    year2027,
+                    year2027,
+                    YouBikeRegion.HSINCHU_SCIENCE_PARK,
                     YouBikeVehicleType.ELECTRIC_2_0E,
                 ),
+            ).amount,
+        )
+        assertEquals(
+            0,
+            requireNotNull(
+                YouBikeFarePolicy.estimate(year2027, year2027, YouBikeRegion.PINGTUNG),
+            ).amount,
+        )
+        assertEquals(
+            10,
+            requireNotNull(
+                YouBikeFarePolicy.estimate(year2027, year2027, YouBikeRegion.HSINCHU_COUNTY),
             ).amount,
         )
     }
