@@ -8,12 +8,29 @@
 | --- | --- |
 | Alpha 最新上傳 | `2608060 (1.0.6)`，2026-08-06 已發布 |
 | Alpha 最新通過 | `2608060 (1.0.6)`，2026-08-06 23:46 通過審查並可供測試人員使用 |
-| 公開測試最新發布 | `2611281 (1.4.1)`；2026-11-29 使用者回報過審，Play API 確認為已發布 |
+| 公開測試最新發布 | `2612300 (1.4.2)`；2026-12-30 使用者回報過審，Play API 確認為已發布 |
 | 公開測試待審 | 無 |
-| Production | `2611210 (1.4.0)`；2026-11-22 經 Play API 確認為已發布；實際上線時間與 rollout 比例未由此 API 回傳 |
+| Production | `2612300 (1.4.2)`；2026-12-30 經 Play API 確認為已發布；實際上線時間與 rollout 比例未由此 API 回傳 |
 | Production 待審 | 無 |
 
 Google Play：<https://play.google.com/store/apps/details?id=com.github.jimmy90109.livestatus>
+
+## 1.4.2 發版產物（2612300）
+
+| 項目 | 紀錄 |
+| --- | --- |
+| 狀態 | 2026-12-30 使用者回報過審；Play API 確認 Beta 公開測試與 Production 的 `2612300 (1.4.2)` 均為 `RELEASE_LIFECYCLE_STATE_PUBLISHED`；實際上線時間與 Production rollout 比例未由此 API 回傳 |
+| 實際變更 | 改善 Uber Eats 繁體中文常駐通知取餐與即將抵達階段辨識；新增 YouBike 費率排程規則並更新新竹科學園區 2026-12-01 起補助；期間限定截止後首頁預設分類切回交通／乘車碼；更新內建 YouBike 站點索引 |
+| 來源 revision | `e141b41acd17765ba2bccb2df698feb84434fc88`（`develop`）加本次未提交的版本、YouBike 索引與商店文件變更 |
+| AAB | `app/build/outputs/bundle/release/app-release.aab` |
+| AAB SHA-256 | `aba036d3ac9f12506ab55425155af2ffa886aef72bc5acbc7a0e661aa569864f`；Play 上傳回傳一致 |
+| Native debug symbols | `app/build/outputs/native-debug-symbols/release/native-debug-symbols-play-1.4.2-2612300.zip`；同建置，ABI／函式庫路徑，已上傳 |
+| Symbols SHA-256 | `a21faa0862a9e1e3cdb18d33b09408eb32e7f7dfc847f3ffc8623028d65134e6` |
+| YouBike 索引 | `generatedAt=2026-12-30T05:05:01+00:00`，TDX 來源 10,034 筆，14 服務區域完整；較 `2611281` 新增 159 筆、移除 4 筆（淨增 155 筆） |
+| 本機驗證 | `python3 tools/update_youbike_station_index.py`、`./gradlew verifyReleaseSigning test lintRelease bundleRelease`、`jarsigner -verify`、`git diff --check` 均通過；387 tests、0 failures、0 errors、0 skipped，簽章自簽／無時間戳為既有警告 |
+| Play 驗證 | `gplay validate` 核對 package、`1.4.2`/`2612300`、minSdk 36、targetSdk 37，0 blocking、4 warnings、9 info、2 manual follow-up（ready）；同一 edit 上傳 AAB／nativeCode symbols、更新 Beta track、validate 與 commit 成功 |
+| 人工檢查限制 | 本輪未操作 Play Console；API 無法完整驗證資料安全、政策聲明、裝置支援變化、國家／地區、測試者設定與發布總覽（目前 API 讀回為 `RELEASE_LIFECYCLE_STATE_NOT_SENT_FOR_REVIEW`，須至 Play Console 確認送審） |
+| 後續 | Beta 公開測試與 Production 均已發布；Git commit／push／PR、tag 與 GitHub Release 尚未執行 |
 
 ## 1.4.1 通知文案簡化公測發布（2611281）
 
@@ -272,6 +289,7 @@ Google Play：<https://play.google.com/store/apps/details?id=com.github.jimmy901
 
 | 日期 | 軌道 | 版本 | 狀態 |
 | --- | --- | --- | --- |
+| 2026-12-30 | Production／公開測試 | `2612300 (1.4.2)` | 使用者回報過審；Play API 確認兩軌道均已發布，實際上線時間與 Production rollout 比例未由此 API 回傳 |
 | 2026-11-29 | 公開測試 | `2611281 (1.4.1)` | 使用者回報過審；Play API 確認已發布，實際過審／上線時間未由 API 回傳 |
 | 2026-11-22 | Production／公開測試 | `2611210 (1.4.0)` | 使用者回報已過審；Play API 確認兩軌道均已發布，實際上線時間與 Production rollout 比例未由此 API 回傳 |
 | 2026-11-21 | 公開測試 | `2611210 (1.4.0)` | Signed AAB 與 native debug symbols 已上傳，設定軌道內 100% 推出並送審；2026-11-22 經 Play API 確認為已發布 |
