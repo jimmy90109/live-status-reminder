@@ -225,13 +225,17 @@ class LiveStatusNotificationParserTest {
         mapOf(
             UberEatsEvent.ORDER_RECEIVED to listOf("訂單已收到", "已收到您的訂單"),
             UberEatsEvent.PREPARING to listOf("正在準備訂單", "準備訂單"),
-            UberEatsEvent.PICKING_UP to listOf("正在取餐"),
+            UberEatsEvent.PICKING_UP to listOf("正在取餐", "正前往領取訂單"),
             UberEatsEvent.ON_THE_WAY to listOf(
                 "正前往您所在位置",
                 "正在前往您所在位置",
-                "即將抵達",
+                "正在途中",
             ),
-            UberEatsEvent.ARRIVING to listOf("快到了"),
+            UberEatsEvent.ARRIVING to listOf(
+                "快到了",
+                "即將抵達",
+                "在外面與 小明 碰面",
+            ),
         ).forEach { (event, alternatives) ->
             alternatives.forEach { alternative ->
                 assertUberEatsEvent(event, "Uber Eats\n$alternative")
@@ -514,6 +518,64 @@ class LiveStatusNotificationParserTest {
         assertEquals(UberEatsEvent.ON_THE_WAY, update.event)
         assertEquals(UberEatsLanguage.TRADITIONAL_CHINESE, update.language)
         assertNull(update.pin)
+    }
+
+    @Test
+    fun uberEatsParsesObservedChineseHeadingToPickupPayload() {
+        val update = LiveStatusNotificationParser.parseUberEats(
+            "正前往領取訂單\n" +
+                "1\n2\n3\n4\n" +
+                "小明 · ABC-5678 • 抵達時間：12:50-1:02 PM 測試路一段1號\n" +
+                "小明 · ABC-5678\n" +
+                "Dimgray Uber Motorbike\n",
+            "",
+        )
+
+        assertEquals(UberEatsEvent.PICKING_UP, update.event)
+        assertEquals(UberEatsLanguage.TRADITIONAL_CHINESE, update.language)
+        assertEquals("1234", update.pin)
+    }
+
+    @Test
+    fun uberEatsParsesObservedChineseMeetOutsideArrivingPayload() {
+        val update = LiveStatusNotificationParser.parseUberEats(
+            "在外面與 小明 碰面\n" +
+                "1\n2\n3\n4\n" +
+                "早到 • 即將抵達\n" +
+                "小明 · ABC-5678\n" +
+                "Dimgray Uber Motorbike\n",
+            "",
+        )
+
+        assertEquals(UberEatsEvent.ARRIVING, update.event)
+        assertEquals(UberEatsLanguage.TRADITIONAL_CHINESE, update.language)
+        assertEquals("1234", update.pin)
+    }
+
+    @Test
+    fun uberEatsChinesePickupAndMeetOutsideDoNotOverrideEndedOrder() {
+        listOf(
+            "正前往領取訂單\n訂單已取消",
+            "在外面與 小明 碰面\n早到 • 即將抵達\n訂單已送達",
+        ).forEach { text ->
+            val update = LiveStatusNotificationParser.parseUberEats(text, null)
+
+            assertEquals(UberEatsEvent.ORDER_ENDED, update.event)
+        }
+    }
+
+    @Test
+    fun uberEatsRejectsUnrelatedChinesePickupOrMeetText() {
+        listOf(
+            "在外面與 碰面",
+            "請在外面與親友碰面領取優惠",
+            "了解外送員正前往領取訂單的流程",
+        ).forEach { text ->
+            val update = LiveStatusNotificationParser.parseUberEats(text, null)
+
+            assertEquals(UberEatsEvent.NONE, update.event)
+            assertNull(update.pin)
+        }
     }
 
     @Test
