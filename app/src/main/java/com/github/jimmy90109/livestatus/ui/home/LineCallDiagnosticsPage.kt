@@ -3,7 +3,6 @@ package com.github.jimmy90109.livestatus.ui.home
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -79,8 +78,6 @@ internal fun LineCallDiagnosticsPage(
         mutableStateOf(LineCallDiagnosticsStore.captureEnvironment(context))
     }
     var expandedEntryId by rememberSaveable { mutableLongStateOf(-1L) }
-
-    BackHandler(onBack = onBack)
 
     Box(
         modifier = Modifier
