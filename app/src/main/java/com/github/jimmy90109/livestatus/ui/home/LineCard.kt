@@ -1,13 +1,18 @@
 package com.github.jimmy90109.livestatus.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.github.jimmy90109.livestatus.BuildConfig
 import com.github.jimmy90109.livestatus.R
 import com.github.jimmy90109.livestatus.ui.theme.LocalAppColors
 
 internal const val LINE_PACKAGE = "jp.naver.line.android"
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LineCard(
     installed: Boolean,
@@ -15,6 +20,7 @@ internal fun LineCard(
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
     interactionEnabled: Boolean,
+    onOpenDiagnostics: () -> Unit,
     onOpenDebug: () -> Unit,
 ) {
     if (!supported) return
@@ -35,15 +41,26 @@ internal fun LineCard(
         labelColor = colors.boltSecondaryContainer,
         foregroundColor = colors.boltText,
         actionColor = colors.boltPrimary,
-        notices = if (BuildConfig.DEBUG) {
-            {
+        notices = {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 AppCardActionButton(
-                    stringResource(R.string.line_debug_open_payload),
+                    stringResource(R.string.line_call_open_diagnostics),
                     colors.boltPrimary,
                     colors.boltText,
-                    onClick = onOpenDebug,
+                    onClick = onOpenDiagnostics,
                 )
+                if (BuildConfig.DEBUG) {
+                    AppCardActionButton(
+                        stringResource(R.string.line_debug_open_payload),
+                        colors.boltPrimary,
+                        colors.boltText,
+                        onClick = onOpenDebug,
+                    )
+                }
             }
-        } else null,
+        },
     )
 }

@@ -105,6 +105,7 @@ internal fun MainScreen(
     }
     var showNotificationAccessDisclosure by rememberSaveable { mutableStateOf(false) }
     var settingsLayerVisible by rememberSaveable { mutableStateOf(false) }
+    var showLineDiagnostics by rememberSaveable { mutableStateOf(false) }
     var debugTarget by rememberSaveable { mutableStateOf<DebugTarget?>(null) }
     val settingsProgress = remember {
         Animatable(if (settingsLayerVisible) SETTINGS_OPEN_PROGRESS else SETTINGS_CLOSED_PROGRESS)
@@ -173,6 +174,15 @@ internal fun MainScreen(
             modifier = Modifier.fillMaxSize(),
             color = LocalAppColors.current.background,
         ) {
+            if (showLineDiagnostics) {
+                LineCallDiagnosticsPage(
+                    topPadding = scrollTopPadding,
+                    bottomPadding = scrollBottomPadding,
+                    onBack = { showLineDiagnostics = false },
+                )
+                StatusBarProtection(safeDrawingInsets)
+                return@Surface
+            }
             val currentDebugTarget = debugTarget
             if (currentDebugTarget != null) {
                 val colors = LocalAppColors.current
@@ -338,6 +348,7 @@ internal fun MainScreen(
                                 onOpenTaiwanTaxiDebug = { debugTarget = DebugTarget.TAIWAN_TAXI },
                                 onOpenUberDebug = { debugTarget = DebugTarget.UBER },
                                 onOpenBoltDebug = { debugTarget = DebugTarget.BOLT },
+                                onOpenLineDiagnostics = { showLineDiagnostics = true },
                                 onOpenLineDebug = { debugTarget = DebugTarget.LINE },
                                 onOpenCitymapperDebug = { debugTarget = DebugTarget.CITYMAPPER },
                                 onOpenUberEatsDebug = { debugTarget = DebugTarget.UBER_EATS },
@@ -376,6 +387,7 @@ internal fun MainScreen(
                                 onOpenTaiwanTaxiDebug = { debugTarget = DebugTarget.TAIWAN_TAXI },
                                 onOpenUberDebug = { debugTarget = DebugTarget.UBER },
                                 onOpenBoltDebug = { debugTarget = DebugTarget.BOLT },
+                                onOpenLineDiagnostics = { showLineDiagnostics = true },
                                 onOpenLineDebug = { debugTarget = DebugTarget.LINE },
                                 onOpenCitymapperDebug = { debugTarget = DebugTarget.CITYMAPPER },
                                 onOpenUberEatsDebug = { debugTarget = DebugTarget.UBER_EATS },

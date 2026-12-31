@@ -52,7 +52,7 @@ object LiveStatusReminder {
     private const val GENERIC_PROGRESS_NOTIFICATION_ID = 1019
     private const val TEXPRESS_ARRIVAL_NOTIFICATION_ID = 1021
     internal const val LINE_CALL_NOTIFICATION_ID = 1023
-    private const val LINE_CALL_CHANNEL_ID = "line_call_live_status_v1"
+    internal const val LINE_CALL_CHANNEL_ID = "line_call_live_status_v1"
     private const val CITYMAPPER_CHANNEL_ID = "citymapper_navigation"
     private const val TEXPRESS_ARRIVAL_CHANNEL_ID = "texpress_arrival_v1"
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
@@ -1043,17 +1043,63 @@ object LiveStatusReminder {
         update.sourceContentText ?: fallback
 
     internal fun showLineCall(context: Context, update: LineCallUpdate) {
-        if (!LineCallPolicy.shouldMirror(
-                Build.MANUFACTURER,
-                Build.BRAND,
-                AppReminderPreferences.App.LINE_CALL.isEnabled(context),
-                BuildConfig.DEBUG,
-            )
-        ) {
+        val shouldMirror = LineCallPolicy.shouldMirror(
+            Build.MANUFACTURER,
+            Build.BRAND,
+            AppReminderPreferences.App.LINE_CALL.isEnabled(context),
+            BuildConfig.DEBUG,
+        )
+        if (!shouldMirror) {
             clearLineCall(context)
+            LineCallDiagnosticsStore.recordMirrorAttempt(
+                shouldMirror = false,
+                notified = false,
+                hasFocusParam = null,
+                hasChronometer = null,
+                hasHangUpAction = update.hangUpAction != null,
+                ownActivePresentAfterNotify = null,
+                ownActivePromotedAfterNotify = null,
+            )
             return
         }
-        notificationManager(context).notify(LINE_CALL_NOTIFICATION_ID, buildLineCallNotification(context, update))
+        try {
+            val notification = buildLineCallNotification(context, update)
+            val manager = notificationManager(context)
+            manager.notify(LINE_CALL_NOTIFICATION_ID, notification)
+            if (LineCallDiagnosticsStore.isRecording.value) {
+                val activeOwn = runCatching {
+                    manager.activeNotifications.firstOrNull { it.id == LINE_CALL_NOTIFICATION_ID }
+                }.getOrNull()
+                LineCallDiagnosticsStore.recordMirrorAttempt(
+                    shouldMirror = true,
+                    notified = true,
+                    hasFocusParam = notification.extras.containsKey(
+                        XiaomiHyperIslandRenderer.FOCUS_PARAM_EXTRA,
+                    ),
+                    hasChronometer = notification.extras.getBoolean(
+                        Notification.EXTRA_SHOW_CHRONOMETER,
+                        false,
+                    ),
+                    hasHangUpAction = update.hangUpAction != null,
+                    ownActivePresentAfterNotify = activeOwn != null,
+                    ownActivePromotedAfterNotify = activeOwn?.notification?.let {
+                        (it.flags and Notification.FLAG_PROMOTED_ONGOING) != 0
+                    },
+                )
+            }
+        } catch (throwable: Throwable) {
+            LineCallDiagnosticsStore.recordMirrorAttempt(
+                shouldMirror = true,
+                notified = false,
+                hasFocusParam = null,
+                hasChronometer = null,
+                hasHangUpAction = update.hangUpAction != null,
+                ownActivePresentAfterNotify = null,
+                ownActivePromotedAfterNotify = null,
+                errorClassName = throwable.javaClass.simpleName,
+            )
+            throw throwable
+        }
     }
 
     internal fun buildLineCallNotification(
