@@ -107,8 +107,8 @@ internal fun AppsSection(
     val pagerState = uiState.pager
     val coroutineScope = rememberCoroutineScope()
     val tabTransitionProgress = remember { Animatable(1f) }
-    var tabTransitionFromPage by remember { mutableIntStateOf(CATEGORY_LIMITED) }
-    var tabTransitionToPage by remember { mutableIntStateOf(CATEGORY_LIMITED) }
+    var tabTransitionFromPage by remember { mutableIntStateOf(pagerState.settledPage) }
+    var tabTransitionToPage by remember { mutableIntStateOf(pagerState.settledPage) }
     var tabTransitionActive by remember { mutableStateOf(false) }
     var pageTransitionActive by remember { mutableStateOf(false) }
     var pageAnimationJob by remember { mutableStateOf<Job?>(null) }

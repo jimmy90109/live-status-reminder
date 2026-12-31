@@ -32,7 +32,7 @@ enum class YouBikeRegion {
 }
 
 internal val YouBikeRegion.isFareSupported: Boolean
-    get() = fareRule(YouBikeVehicleType.STANDARD_2_0) != null
+    get() = fareSchedule(YouBikeVehicleType.STANDARD_2_0).isNotEmpty()
 
 enum class YouBikeVehicleType(val displayName: String) {
     STANDARD_2_0("YouBike 2.0"),
@@ -206,7 +206,11 @@ object YouBikeFarePolicy {
 internal data class YouBikeFareRule(
     val tiers: List<YouBikeFareTier>,
     val initialSubsidyAmount: Int,
-    val subsidyUntilExclusiveMillis: Long? = null,
+)
+
+internal data class YouBikeScheduledFareRule(
+    val effectiveFromMillis: Long = Long.MIN_VALUE,
+    val rule: YouBikeFareRule,
 )
 
 internal data class YouBikeFareTier(
@@ -248,76 +252,93 @@ private val taitungElectricFareWithoutSubsidy = YouBikeFareRule(
     initialSubsidyAmount = 0,
 )
 
-private val chiayiSubsidyUntilExclusiveMillis = LocalDate.of(2027, 1, 1)
-    .atStartOfDay(ZoneId.of("Asia/Taipei"))
-    .toInstant()
-    .toEpochMilli()
+private val taipeiZoneId = ZoneId.of("Asia/Taipei")
 
-private fun YouBikeRegion.fareRule(
+private fun taipeiStartOfDayMillis(year: Int, month: Int, day: Int): Long =
+    LocalDate.of(year, month, day)
+        .atStartOfDay(taipeiZoneId)
+        .toInstant()
+        .toEpochMilli()
+
+private val year2027EffectiveFromMillis = taipeiStartOfDayMillis(2027, 1, 1)
+
+private fun always(rule: YouBikeFareRule): List<YouBikeScheduledFareRule> =
+    listOf(YouBikeScheduledFareRule(rule = rule))
+
+private fun scheduled(
+    initialRule: YouBikeFareRule,
+    vararg transitions: Pair<Long, YouBikeFareRule>,
+): List<YouBikeScheduledFareRule> = buildList {
+    add(YouBikeScheduledFareRule(rule = initialRule))
+    transitions.forEach { (effectiveFromMillis, rule) ->
+        add(YouBikeScheduledFareRule(effectiveFromMillis = effectiveFromMillis, rule = rule))
+    }
+}
+
+private fun YouBikeRegion.fareSchedule(
     vehicleType: YouBikeVehicleType,
-    borrowedAtMillis: Long = 0L,
-): YouBikeFareRule? {
-    if (this == YouBikeRegion.UNSUPPORTED || this == YouBikeRegion.UNRESOLVED) return null
-    val rule = when (vehicleType) {
+): List<YouBikeScheduledFareRule> {
+    if (this == YouBikeRegion.UNSUPPORTED || this == YouBikeRegion.UNRESOLVED) return emptyList()
+    return when (vehicleType) {
         YouBikeVehicleType.STANDARD_2_0 -> when (this) {
             YouBikeRegion.TAIPEI,
             YouBikeRegion.NEW_TAIPEI,
             YouBikeRegion.HSINCHU_CITY,
+            YouBikeRegion.HSINCHU_SCIENCE_PARK,
             YouBikeRegion.MIAOLI,
             YouBikeRegion.TAICHUNG,
-            -> standardFareWithoutSubsidy.copy(initialSubsidyAmount = 10)
-            YouBikeRegion.TAOYUAN -> standardFareWithoutSubsidy.copy(initialSubsidyAmount = 20)
+            YouBikeRegion.PINGTUNG,
+            -> always(standardFareWithoutSubsidy.copy(initialSubsidyAmount = 10))
+            YouBikeRegion.TAOYUAN -> always(standardFareWithoutSubsidy.copy(initialSubsidyAmount = 20))
             YouBikeRegion.HSINCHU_COUNTY,
-            YouBikeRegion.HSINCHU_SCIENCE_PARK,
             YouBikeRegion.TAINAN,
-            -> standardFareWithoutSubsidy
+            -> always(standardFareWithoutSubsidy)
             YouBikeRegion.CHIAYI_CITY,
             YouBikeRegion.CHIAYI_COUNTY,
-            -> standardFareWithoutSubsidy.copy(
-                initialSubsidyAmount = 10,
-                subsidyUntilExclusiveMillis = chiayiSubsidyUntilExclusiveMillis,
+            -> scheduled(
+                standardFareWithoutSubsidy.copy(initialSubsidyAmount = 10),
+                year2027EffectiveFromMillis to standardFareWithoutSubsidy,
             )
-            YouBikeRegion.KAOHSIUNG -> standardFareWithoutSubsidy.copy(initialSubsidyAmount = 5)
-            YouBikeRegion.PINGTUNG -> standardFareWithoutSubsidy.copy(initialSubsidyAmount = 10)
-            YouBikeRegion.TAITUNG -> taitungStandardFareWithoutSubsidy.copy(initialSubsidyAmount = 12)
+            YouBikeRegion.KAOHSIUNG -> always(standardFareWithoutSubsidy.copy(initialSubsidyAmount = 5))
+            YouBikeRegion.TAITUNG -> always(taitungStandardFareWithoutSubsidy.copy(initialSubsidyAmount = 12))
             YouBikeRegion.UNSUPPORTED,
             YouBikeRegion.UNRESOLVED,
-            -> null
+            -> emptyList()
         }
         YouBikeVehicleType.ELECTRIC_2_0E -> when (this) {
             YouBikeRegion.HSINCHU_CITY,
+            YouBikeRegion.HSINCHU_SCIENCE_PARK,
             YouBikeRegion.MIAOLI,
             YouBikeRegion.TAICHUNG,
-            -> electricFareWithoutSubsidy.copy(initialSubsidyAmount = 10)
+            YouBikeRegion.KAOHSIUNG,
+            -> always(electricFareWithoutSubsidy.copy(initialSubsidyAmount = 10))
             YouBikeRegion.TAIPEI,
             YouBikeRegion.NEW_TAIPEI,
             YouBikeRegion.TAOYUAN,
             YouBikeRegion.HSINCHU_COUNTY,
-            YouBikeRegion.HSINCHU_SCIENCE_PARK,
             YouBikeRegion.TAINAN,
             YouBikeRegion.PINGTUNG,
-            -> electricFareWithoutSubsidy
+            -> always(electricFareWithoutSubsidy)
             YouBikeRegion.CHIAYI_CITY,
             YouBikeRegion.CHIAYI_COUNTY,
-            -> electricFareWithoutSubsidy.copy(
-                initialSubsidyAmount = 10,
-                subsidyUntilExclusiveMillis = chiayiSubsidyUntilExclusiveMillis,
+            -> scheduled(
+                electricFareWithoutSubsidy.copy(initialSubsidyAmount = 10),
+                year2027EffectiveFromMillis to electricFareWithoutSubsidy,
             )
-            YouBikeRegion.KAOHSIUNG -> electricFareWithoutSubsidy.copy(initialSubsidyAmount = 10)
-            YouBikeRegion.TAITUNG -> taitungElectricFareWithoutSubsidy.copy(initialSubsidyAmount = 12)
+            YouBikeRegion.TAITUNG -> always(taitungElectricFareWithoutSubsidy.copy(initialSubsidyAmount = 12))
             YouBikeRegion.UNSUPPORTED,
             YouBikeRegion.UNRESOLVED,
-            -> null
-        }
-    }
-    return rule?.let {
-        if (it.subsidyUntilExclusiveMillis?.let { until -> borrowedAtMillis >= until } == true) {
-            it.copy(initialSubsidyAmount = 0)
-        } else {
-            it
+            -> emptyList()
         }
     }
 }
+
+private fun YouBikeRegion.fareRule(
+    vehicleType: YouBikeVehicleType,
+    borrowedAtMillis: Long = 0L,
+): YouBikeFareRule? = fareSchedule(vehicleType)
+    .lastOrNull { borrowedAtMillis >= it.effectiveFromMillis }
+    ?.rule
 
 sealed interface YouBikeStationResolution {
     data class Supported(

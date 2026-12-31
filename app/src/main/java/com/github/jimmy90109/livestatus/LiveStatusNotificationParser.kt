@@ -15,6 +15,7 @@ object LiveStatusNotificationParser {
     private val mcDonaldsReadyOrder = Regex(
         """您的訂單\s+([0-9]+)\s+已完成\s*[，,]\s*請直接至餐廳取餐(?=$|[.。!！\s])""",
     )
+    private val uberEatsMeetCourierLine = Regex("""^在\S+與\s*\S+(?:\s+\S+)*\s*碰面$""")
 
     enum class RideEvent {
         NONE,
@@ -259,22 +260,23 @@ object LiveStatusNotificationParser {
                 UberEatsEvent.ORDER_ENDED to UberEatsLanguage.TRADITIONAL_CHINESE
             lines.any { it == "order delivered" || it.startsWith("order delivered at ") } ->
                 UberEatsEvent.ORDER_ENDED to UberEatsLanguage.ENGLISH
-            normalized.contains("快到了") ->
+            normalized.contains("快到了") ||
+                normalized.contains("即將抵達") ||
+                lines.any { uberEatsMeetCourierLine.matches(it) } ->
                 UberEatsEvent.ARRIVING to UberEatsLanguage.TRADITIONAL_CHINESE
             lines.any {
                 it == "almost here!" || it.endsWith(" will drop off your order soon")
             } ->
                 UberEatsEvent.ARRIVING to UberEatsLanguage.ENGLISH
             normalized.contains("正前往您所在位置") ||
-                normalized.contains("正在前往您所在位置") ||
-                normalized.contains("即將抵達") ->
+                normalized.contains("正在前往您所在位置") ->
                 UberEatsEvent.ON_THE_WAY to UberEatsLanguage.TRADITIONAL_CHINESE
             lines.any { it == "heading your way" || it == "on the way" } ->
                 UberEatsEvent.ON_THE_WAY to UberEatsLanguage.ENGLISH
             lines.any { it == "正在途中" } ->
                 UberEatsEvent.ON_THE_WAY to UberEatsLanguage.TRADITIONAL_CHINESE
             normalized.contains("正在取餐") ||
-                lines.any { it.endsWith("正在領取您的訂單") } ->
+                lines.any { it == "正前往領取訂單" || it.endsWith("正在領取您的訂單") } ->
                 UberEatsEvent.PICKING_UP to UberEatsLanguage.TRADITIONAL_CHINESE
             lines.any {
                 it == "picking up your order" || it.endsWith(" is picking up your order")
