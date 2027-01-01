@@ -160,54 +160,124 @@ class YouBikeFarePolicyTest {
 
     @Test
     fun expiresChiayiSubsidyBasedOnBorrowedTime() {
-        val beforeExpiry = taipeiMillis(2026, 12, 31, 23, 50)
-        val afterExpiry = taipeiMillis(2027, 1, 1, 0, 0)
+        val before2027Expiry = taipeiMillis(2026, 12, 31, 23, 50)
+        val at2027Start = taipeiMillis(2027, 1, 1, 0, 0)
+        val before2028Expiry = taipeiMillis(2027, 12, 31, 23, 50)
+        val at2028Start = taipeiMillis(2028, 1, 1, 0, 0)
 
-        listOf(YouBikeRegion.CHIAYI_CITY, YouBikeRegion.CHIAYI_COUNTY).forEach { region ->
-            val beforeStandard = requireNotNull(
-                YouBikeFarePolicy.estimate(beforeExpiry, beforeExpiry, region),
-            )
-            assertEquals(0, beforeStandard.amount)
-            assertEquals(beforeExpiry + halfHour, beforeStandard.nextBoundaryMillis)
-            assertEquals(10, beforeStandard.nextAmount)
-
-            assertEquals(
-                10,
-                requireNotNull(
-                    YouBikeFarePolicy.estimate(beforeExpiry, beforeExpiry + halfHour + 1, region),
-                ).amount,
-            )
-            assertEquals(
-                10,
-                requireNotNull(
-                    YouBikeFarePolicy.estimate(
-                        beforeExpiry,
-                        beforeExpiry,
-                        region,
-                        YouBikeVehicleType.ELECTRIC_2_0E,
-                    ),
-                ).amount,
-            )
-
-            val afterStandard = requireNotNull(
-                YouBikeFarePolicy.estimate(afterExpiry, afterExpiry, region),
-            )
-            assertEquals(10, afterStandard.amount)
-            assertEquals(afterExpiry + halfHour, afterStandard.nextBoundaryMillis)
-            assertEquals(20, afterStandard.nextAmount)
-
-            val afterElectric = requireNotNull(
+        // Chiayi County subsidy expires on 2027-01-01.
+        val countyBeforeStandard = requireNotNull(
+            YouBikeFarePolicy.estimate(before2027Expiry, before2027Expiry, YouBikeRegion.CHIAYI_COUNTY),
+        )
+        assertEquals(0, countyBeforeStandard.amount)
+        assertEquals(before2027Expiry + halfHour, countyBeforeStandard.nextBoundaryMillis)
+        assertEquals(10, countyBeforeStandard.nextAmount)
+        assertEquals(
+            10,
+            requireNotNull(
                 YouBikeFarePolicy.estimate(
-                    afterExpiry,
-                    afterExpiry,
-                    region,
+                    before2027Expiry,
+                    before2027Expiry + halfHour + 1,
+                    YouBikeRegion.CHIAYI_COUNTY,
+                ),
+            ).amount,
+        )
+        assertEquals(
+            10,
+            requireNotNull(
+                YouBikeFarePolicy.estimate(
+                    before2027Expiry,
+                    before2027Expiry,
+                    YouBikeRegion.CHIAYI_COUNTY,
                     YouBikeVehicleType.ELECTRIC_2_0E,
                 ),
-            )
-            assertEquals(20, afterElectric.amount)
-            assertEquals(afterExpiry + halfHour, afterElectric.nextBoundaryMillis)
-            assertEquals(40, afterElectric.nextAmount)
-        }
+            ).amount,
+        )
+
+        val countyAfterStandard = requireNotNull(
+            YouBikeFarePolicy.estimate(at2027Start, at2027Start, YouBikeRegion.CHIAYI_COUNTY),
+        )
+        assertEquals(10, countyAfterStandard.amount)
+        assertEquals(at2027Start + halfHour, countyAfterStandard.nextBoundaryMillis)
+        assertEquals(20, countyAfterStandard.nextAmount)
+
+        val countyAfterElectric = requireNotNull(
+            YouBikeFarePolicy.estimate(
+                at2027Start,
+                at2027Start,
+                YouBikeRegion.CHIAYI_COUNTY,
+                YouBikeVehicleType.ELECTRIC_2_0E,
+            ),
+        )
+        assertEquals(20, countyAfterElectric.amount)
+        assertEquals(at2027Start + halfHour, countyAfterElectric.nextBoundaryMillis)
+        assertEquals(40, countyAfterElectric.nextAmount)
+
+        // Chiayi City subsidy is extended through 2027-12-31 and expires on 2028-01-01.
+        assertEquals(
+            0,
+            requireNotNull(
+                YouBikeFarePolicy.estimate(at2027Start, at2027Start, YouBikeRegion.CHIAYI_CITY),
+            ).amount,
+        )
+        assertEquals(
+            10,
+            requireNotNull(
+                YouBikeFarePolicy.estimate(
+                    at2027Start,
+                    at2027Start,
+                    YouBikeRegion.CHIAYI_CITY,
+                    YouBikeVehicleType.ELECTRIC_2_0E,
+                ),
+            ).amount,
+        )
+
+        val cityBeforeStandard = requireNotNull(
+            YouBikeFarePolicy.estimate(before2028Expiry, before2028Expiry, YouBikeRegion.CHIAYI_CITY),
+        )
+        assertEquals(0, cityBeforeStandard.amount)
+        assertEquals(before2028Expiry + halfHour, cityBeforeStandard.nextBoundaryMillis)
+        assertEquals(10, cityBeforeStandard.nextAmount)
+        assertEquals(
+            10,
+            requireNotNull(
+                YouBikeFarePolicy.estimate(
+                    before2028Expiry,
+                    before2028Expiry + halfHour + 1,
+                    YouBikeRegion.CHIAYI_CITY,
+                ),
+            ).amount,
+        )
+        assertEquals(
+            10,
+            requireNotNull(
+                YouBikeFarePolicy.estimate(
+                    before2028Expiry,
+                    before2028Expiry,
+                    YouBikeRegion.CHIAYI_CITY,
+                    YouBikeVehicleType.ELECTRIC_2_0E,
+                ),
+            ).amount,
+        )
+
+        val cityAfterStandard = requireNotNull(
+            YouBikeFarePolicy.estimate(at2028Start, at2028Start, YouBikeRegion.CHIAYI_CITY),
+        )
+        assertEquals(10, cityAfterStandard.amount)
+        assertEquals(at2028Start + halfHour, cityAfterStandard.nextBoundaryMillis)
+        assertEquals(20, cityAfterStandard.nextAmount)
+
+        val cityAfterElectric = requireNotNull(
+            YouBikeFarePolicy.estimate(
+                at2028Start,
+                at2028Start,
+                YouBikeRegion.CHIAYI_CITY,
+                YouBikeVehicleType.ELECTRIC_2_0E,
+            ),
+        )
+        assertEquals(20, cityAfterElectric.amount)
+        assertEquals(at2028Start + halfHour, cityAfterElectric.nextBoundaryMillis)
+        assertEquals(40, cityAfterElectric.nextAmount)
     }
 
     @Test

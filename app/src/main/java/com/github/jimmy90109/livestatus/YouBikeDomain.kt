@@ -261,6 +261,7 @@ private fun taipeiStartOfDayMillis(year: Int, month: Int, day: Int): Long =
         .toEpochMilli()
 
 private val year2027EffectiveFromMillis = taipeiStartOfDayMillis(2027, 1, 1)
+private val year2028EffectiveFromMillis = taipeiStartOfDayMillis(2028, 1, 1)
 
 private fun always(rule: YouBikeFareRule): List<YouBikeScheduledFareRule> =
     listOf(YouBikeScheduledFareRule(rule = rule))
@@ -293,9 +294,11 @@ private fun YouBikeRegion.fareSchedule(
             YouBikeRegion.HSINCHU_COUNTY,
             YouBikeRegion.TAINAN,
             -> always(standardFareWithoutSubsidy)
-            YouBikeRegion.CHIAYI_CITY,
-            YouBikeRegion.CHIAYI_COUNTY,
-            -> scheduled(
+            YouBikeRegion.CHIAYI_CITY -> scheduled(
+                standardFareWithoutSubsidy.copy(initialSubsidyAmount = 10),
+                year2028EffectiveFromMillis to standardFareWithoutSubsidy,
+            )
+            YouBikeRegion.CHIAYI_COUNTY -> scheduled(
                 standardFareWithoutSubsidy.copy(initialSubsidyAmount = 10),
                 year2027EffectiveFromMillis to standardFareWithoutSubsidy,
             )
@@ -319,9 +322,11 @@ private fun YouBikeRegion.fareSchedule(
             YouBikeRegion.TAINAN,
             YouBikeRegion.PINGTUNG,
             -> always(electricFareWithoutSubsidy)
-            YouBikeRegion.CHIAYI_CITY,
-            YouBikeRegion.CHIAYI_COUNTY,
-            -> scheduled(
+            YouBikeRegion.CHIAYI_CITY -> scheduled(
+                electricFareWithoutSubsidy.copy(initialSubsidyAmount = 10),
+                year2028EffectiveFromMillis to electricFareWithoutSubsidy,
+            )
+            YouBikeRegion.CHIAYI_COUNTY -> scheduled(
                 electricFareWithoutSubsidy.copy(initialSubsidyAmount = 10),
                 year2027EffectiveFromMillis to electricFareWithoutSubsidy,
             )
