@@ -8,12 +8,46 @@
 | --- | --- |
 | Alpha 最新上傳 | `2608060 (1.0.6)`，2026-08-06 已發布 |
 | Alpha 最新通過 | `2608060 (1.0.6)`，2026-08-06 23:46 通過審查並可供測試人員使用 |
-| 公開測試最新發布 | `2612300 (1.4.2)`；2026-12-30 使用者回報過審，Play API 確認為已發布 |
+| 公開測試最新發布 | `2701010 (1.4.3)`；2027-01-02 使用者回報過審，Play API 確認為已發布 |
 | 公開測試待審 | 無 |
-| Production | `2612300 (1.4.2)`；2026-12-30 經 Play API 確認為已發布；實際上線時間與 rollout 比例未由此 API 回傳 |
+| Production | `2701010 (1.4.3)`；2027-01-02 經 Play API 確認為已發布；實際上線時間與 rollout 比例未由此 API 回傳 |
 | Production 待審 | 無 |
 
 Google Play：<https://play.google.com/store/apps/details?id=com.github.jimmy90109.livestatus>
+
+## 1.4.3 發版產物（2701010）
+
+| 項目 | 紀錄 |
+| --- | --- |
+| 狀態 | 2027-01-02 使用者回報過審；Play API 確認 Beta 公開測試與 Production 的 `2701010 (1.4.3)` 均為 `RELEASE_LIFECYCLE_STATE_PUBLISHED`；實際上線時間與 Production rollout 比例未由此 API 回傳 |
+| 實際變更 | 小米限定 LINE 通話功能新增預設關閉的去識別化「LINE 通話診斷」頁；重構首頁與設定／工具頁導覽架構（Navigation 3 與獨立工具 Activity）；嘉義市 YouBike 騎乘補助延長至 2027-12-31（2028-01-01 起恢復原價）；更新內建 YouBike 站點索引 |
+| 來源 revision | `7afcefd6e78aff372ff4d26382bd522e7dd396f6`（`develop`）加本次未提交的版本、YouBike 索引、README 與商店文件變更 |
+| AAB | `app/build/outputs/bundle/release/app-release.aab` |
+| AAB SHA-256 | `954c684fd4afb3a64a5fbe9d6c7f3002ef1ebbacb39a0724c914ebabd87dbb65`；Play 上傳回傳一致 |
+| Native debug symbols | `app/build/outputs/native-debug-symbols/release/native-debug-symbols-play-1.4.3-2701010.zip`；同建置，ABI／函式庫路徑，已上傳 |
+| Symbols SHA-256 | `1a11f9eb5c7bfa2695befca86edfe3803942665092d9d599045f12b298a75ea9` |
+| YouBike 索引 | `generatedAt=2027-01-01T10:51:02+00:00`，TDX 來源 10,036 筆，14 服務區域完整；較 `2612300` 新增 16 筆、移除 14 筆（淨增 2 筆），較 `2612310` 淨增 6 筆 |
+| 本機驗證 | `python3 tools/update_youbike_station_index.py`、`./gradlew verifyReleaseSigning test lintRelease bundleRelease`、`jarsigner -verify`、`git diff --check` 均通過；394 tests、0 failures、0 errors、0 skipped，簽章自簽／無時間戳為既有警告 |
+| Play 驗證 | `gplay validate` 核對 package、`1.4.3`/`2701010`、minSdk 36、targetSdk 37，0 blocking、4 warnings、9 info、2 manual follow-up（ready）；同一 edit 上傳 AAB／nativeCode symbols、更新 Beta track、validate 與 commit 成功 |
+| 人工檢查限制 | 本輪未操作 Play Console；API 無法完整驗證資料安全、政策聲明、裝置支援變化、國家／地區、測試者設定與實際 Production rollout 比例 |
+| 後續 | Beta 公開測試與 Production 均已發布；Git commit／push／PR、tag 與 GitHub Release 尚未執行 |
+
+## 1.4.3 前次公測產物（2612310）
+
+| 項目 | 紀錄 |
+| --- | --- |
+| 狀態 | 2026-12-31 已透過 `gplay` 上傳 signed AAB 與 native debug symbols、更新 Beta 軌道（軌道內 100%）並完成 `edits commit`；2027-01-01 使用者回報過審，Play API 確認 Beta 公開測試的 `2612310 (1.4.3)` 為 `RELEASE_LIFECYCLE_STATE_PUBLISHED`（實際過審／上線時間未由 API 回傳）；未操作 Production（Production 仍為 `2612300 (1.4.2)`） |
+| 實際變更 | 小米限定 LINE 通話功能新增預設關閉的去識別化「LINE 通話診斷」頁；重構首頁與設定／工具頁導覽架構（Navigation 3 與獨立工具 Activity）；更新內建 YouBike 站點索引 |
+| 來源 revision | `6a37da63f4a5e1fd473da3ba25ce6906d2cb5a78`（`develop`）加本次未提交的版本、YouBike 索引、README 與商店文件變更 |
+| AAB | `app/build/outputs/bundle/release/app-release.aab` |
+| AAB SHA-256 | `c13c344a21bf886366af2f76f075920d158a4bf4bb33447fc3868eddce133f89`；Play 上傳回傳一致 |
+| Native debug symbols | `app/build/outputs/native-debug-symbols/release/native-debug-symbols-play-1.4.3-2612310.zip`；同建置，ABI／函式庫路徑，已上傳 |
+| Symbols SHA-256 | `1a11f9eb5c7bfa2695befca86edfe3803942665092d9d599045f12b298a75ea9` |
+| YouBike 索引 | `generatedAt=2026-12-31T10:58:01+00:00`，TDX 來源 10,030 筆，14 服務區域完整；較 `2612300` 新增 9 筆、移除 13 筆（淨減 4 筆） |
+| 本機驗證 | `python3 tools/update_youbike_station_index.py`、`./gradlew verifyReleaseSigning test lintRelease bundleRelease`、`jarsigner -verify`、`git diff --check` 均通過；394 tests、0 failures、0 errors、0 skipped，簽章自簽／無時間戳為既有警告 |
+| Play 驗證 | `gplay validate` 核對 package、`1.4.3`/`2612310`、minSdk 36、targetSdk 37，0 blocking、4 warnings、9 info、2 manual follow-up（ready）；同一 edit 上傳 AAB／nativeCode symbols、更新 Beta track、validate 與 commit 成功 |
+| 人工檢查限制 | 本輪未操作 Play Console；API 無法完整驗證資料安全、政策聲明、裝置支援變化、國家／地區與測試者設定 |
+| 後續 | Beta 公開測試已發布；Production、Git commit／push／PR、tag 與 GitHub Release 尚未執行 |
 
 ## 1.4.2 發版產物（2612300）
 
@@ -289,6 +323,8 @@ Google Play：<https://play.google.com/store/apps/details?id=com.github.jimmy901
 
 | 日期 | 軌道 | 版本 | 狀態 |
 | --- | --- | --- | --- |
+| 2027-01-02 | Production／公開測試 | `2701010 (1.4.3)` | 使用者回報過審；Play API 確認兩軌道均已發布，實際上線時間與 Production rollout 比例未由此 API 回傳 |
+| 2027-01-01 | 公開測試 | `2612310 (1.4.3)` | 使用者回報過審；Play API 確認已發布，實際過審／上線時間未由 API 回傳 |
 | 2026-12-30 | Production／公開測試 | `2612300 (1.4.2)` | 使用者回報過審；Play API 確認兩軌道均已發布，實際上線時間與 Production rollout 比例未由此 API 回傳 |
 | 2026-11-29 | 公開測試 | `2611281 (1.4.1)` | 使用者回報過審；Play API 確認已發布，實際過審／上線時間未由 API 回傳 |
 | 2026-11-22 | Production／公開測試 | `2611210 (1.4.0)` | 使用者回報已過審；Play API 確認兩軌道均已發布，實際上線時間與 Production rollout 比例未由此 API 回傳 |
