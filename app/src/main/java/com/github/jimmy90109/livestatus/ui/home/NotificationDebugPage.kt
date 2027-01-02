@@ -5,7 +5,6 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.os.PersistableBundle
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -71,8 +70,6 @@ internal fun NotificationDebugPage(
     val context = LocalContext.current
     val payloads by payloadsFlow.collectAsState()
     var expandedIndex by rememberSaveable(payloads.firstOrNull()?.key) { mutableIntStateOf(0) }
-
-    BackHandler(onBack = onBack)
 
     Box(
         modifier = Modifier.fillMaxSize().background(colors.background)

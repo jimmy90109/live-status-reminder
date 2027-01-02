@@ -138,16 +138,21 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
             }
             LINE_PACKAGE -> {
                 if (BuildConfig.DEBUG) recordLine(statusBarNotification, "POSTED")
-                if (AppReminderPreferences.App.LINE_CALL.isEnabled(this)) {
-                    handleLineCallDecision(
-                        lineCallTracker.onPosted(
-                            statusBarNotification.key,
-                            LineCallNotificationExtractor.extract(this, statusBarNotification),
-                        ),
+                val decision = if (AppReminderPreferences.App.LINE_CALL.isEnabled(this)) {
+                    lineCallTracker.onPosted(
+                        statusBarNotification.key,
+                        LineCallNotificationExtractor.extract(this, statusBarNotification),
                     )
                 } else {
-                    handleLineCallDecision(lineCallTracker.reset())
+                    lineCallTracker.reset()
                 }
+                LineCallDiagnosticsStore.recordLineNotification(
+                    context = this,
+                    sbn = statusBarNotification,
+                    lifecycle = "POSTED",
+                    trackerDecision = decision.javaClass.simpleName,
+                )
+                handleLineCallDecision(decision)
             }
             BOLT_PACKAGE -> if (BuildConfig.DEBUG) {
                 NotificationDebugPayloadStore.recordBolt(
@@ -636,7 +641,15 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
             )
         }
         if (statusBarNotification.packageName == LINE_PACKAGE) {
-            handleLineCallDecision(lineCallTracker.onRemoved(statusBarNotification.key))
+            val decision = lineCallTracker.onRemoved(statusBarNotification.key)
+            LineCallDiagnosticsStore.recordLineNotification(
+                context = this,
+                sbn = statusBarNotification,
+                lifecycle = "REMOVED",
+                removalReason = removalReason,
+                trackerDecision = decision.javaClass.simpleName,
+            )
+            handleLineCallDecision(decision)
             return
         }
         if (statusBarNotification.packageName == CITYMAPPER_PACKAGE) {
@@ -780,6 +793,7 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        LineCallDiagnosticsStore.setListenerConnected(false)
         AppReminderPreferences.unregisterListener(this, lineCallPreferenceListener)
         handleLineCallDecision(lineCallTracker.reset())
         AppReminderPreferences.unregisterListener(this, citymapperPreferenceListener)
@@ -795,7 +809,22 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        LineCallDiagnosticsStore.setListenerConnected(true)
+        LineCallDiagnosticsStore.registerActiveNotificationsProvider {
+            runCatching { getActiveNotifications() }.getOrNull()
+        }
         val activeNotifications = getActiveNotifications()
+        if (LineCallDiagnosticsStore.isRecording.value) {
+            activeNotifications
+                .filter { it.packageName == LINE_PACKAGE }
+                .forEach {
+                    LineCallDiagnosticsStore.recordLineNotification(
+                        context = this,
+                        sbn = it,
+                        lifecycle = "ACTIVE_SNAPSHOT",
+                    )
+                }
+        }
         mediaPlaybackMonitor.start(activeNotifications)
         if (BuildConfig.DEBUG) {
             activeNotifications
@@ -850,6 +879,7 @@ class LiveStatusNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        LineCallDiagnosticsStore.setListenerConnected(false)
         handleLineCallDecision(lineCallTracker.reset())
         handleCitymapperDecision(citymapperTracker.reset())
         handleTexpressArrivalDecision(texpressArrivalTracker.reset())

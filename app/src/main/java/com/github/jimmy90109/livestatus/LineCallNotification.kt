@@ -46,22 +46,44 @@ internal data class LineCallUpdate(
     val sourceWhenEpochMillis: Long = 0,
 )
 
+internal data class LineCallParseDiagnosis(
+    val update: LineCallUpdate?,
+    val rejectReasons: List<String>,
+)
+
 internal object LineCallNotificationParser {
     const val PACKAGE_NAME = "jp.naver.line.android"
     const val ONGOING_CHANNEL = "jp.naver.line.android.notification.VoIP.02.Ongoing"
     const val CALL_TEMPLATE = "android.app.Notification\$CallStyle"
 
-    fun parse(signals: LineCallSignals): LineCallUpdate? {
-        if (signals.packageName != PACKAGE_NAME || signals.sourceKey.isBlank()) return null
-        if (signals.channelId != ONGOING_CHANNEL || signals.category != "call") return null
-        if (signals.template != CALL_TEMPLATE || signals.callType != 2 || signals.isVideo != false) return null
-        if (!signals.isOngoing || !signals.isForegroundService || !signals.isNoClear || signals.isPromoted) return null
-        return LineCallUpdate(
-            sourceKey = signals.sourceKey,
-            sourceTitle = signals.sourceTitle.normalized(),
-            sourceContentText = signals.sourceContentText.normalized(),
-            postedAtEpochMillis = signals.postedAtEpochMillis,
-            sourceWhenEpochMillis = signals.sourceWhenEpochMillis,
+    fun parse(signals: LineCallSignals): LineCallUpdate? = diagnose(signals).update
+
+    fun diagnose(signals: LineCallSignals): LineCallParseDiagnosis {
+        val reasons = buildList {
+            if (signals.packageName != PACKAGE_NAME) add("packageName")
+            if (signals.sourceKey.isBlank()) add("sourceKeyBlank")
+            if (signals.channelId != ONGOING_CHANNEL) add("channelId")
+            if (signals.category != "call") add("category")
+            if (signals.template != CALL_TEMPLATE) add("template")
+            if (signals.callType != 2) add("callType")
+            if (signals.isVideo != false) add("isVideo")
+            if (!signals.isOngoing) add("isOngoing=false")
+            if (!signals.isForegroundService) add("isForegroundService=false")
+            if (!signals.isNoClear) add("isNoClear=false")
+            if (signals.isPromoted) add("isPromoted=true")
+        }
+        if (reasons.isNotEmpty()) {
+            return LineCallParseDiagnosis(update = null, rejectReasons = reasons)
+        }
+        return LineCallParseDiagnosis(
+            update = LineCallUpdate(
+                sourceKey = signals.sourceKey,
+                sourceTitle = signals.sourceTitle.normalized(),
+                sourceContentText = signals.sourceContentText.normalized(),
+                postedAtEpochMillis = signals.postedAtEpochMillis,
+                sourceWhenEpochMillis = signals.sourceWhenEpochMillis,
+            ),
+            rejectReasons = emptyList(),
         )
     }
 
@@ -70,29 +92,33 @@ internal object LineCallNotificationParser {
 }
 
 internal object LineCallNotificationExtractor {
-    fun extract(context: Context, source: StatusBarNotification): LineCallUpdate? {
+    internal fun extractSignals(source: StatusBarNotification): LineCallSignals {
         val notification = source.notification
         val extras = notification.extras
         val flags = notification.flags
-        val update = LineCallNotificationParser.parse(
-            LineCallSignals(
-                packageName = source.packageName,
-                sourceKey = source.key,
-                channelId = notification.channelId,
-                category = notification.category,
-                template = extras.getString(Notification.EXTRA_TEMPLATE),
-                callType = if (extras.containsKey("android.callType")) extras.getInt("android.callType") else null,
-                isVideo = if (extras.containsKey("android.callIsVideo")) extras.getBoolean("android.callIsVideo") else null,
-                isOngoing = flags and Notification.FLAG_ONGOING_EVENT != 0,
-                isForegroundService = flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
-                isNoClear = flags and Notification.FLAG_NO_CLEAR != 0,
-                isPromoted = flags and Notification.FLAG_PROMOTED_ONGOING != 0,
-                sourceTitle = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
-                sourceContentText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
-                postedAtEpochMillis = source.postTime,
-                sourceWhenEpochMillis = notification.`when`,
-            ),
-        ) ?: return null
+        return LineCallSignals(
+            packageName = source.packageName,
+            sourceKey = source.key,
+            channelId = notification.channelId,
+            category = notification.category,
+            template = extras.getString(Notification.EXTRA_TEMPLATE),
+            callType = if (extras.containsKey("android.callType")) extras.getInt("android.callType") else null,
+            isVideo = if (extras.containsKey("android.callIsVideo")) extras.getBoolean("android.callIsVideo") else null,
+            isOngoing = flags and Notification.FLAG_ONGOING_EVENT != 0,
+            isForegroundService = flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
+            isNoClear = flags and Notification.FLAG_NO_CLEAR != 0,
+            isPromoted = flags and Notification.FLAG_PROMOTED_ONGOING != 0,
+            sourceTitle = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+            sourceContentText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+            postedAtEpochMillis = source.postTime,
+            sourceWhenEpochMillis = notification.`when`,
+        )
+    }
+
+    fun extract(context: Context, source: StatusBarNotification): LineCallUpdate? {
+        val notification = source.notification
+        val extras = notification.extras
+        val update = LineCallNotificationParser.parse(extractSignals(source)) ?: return null
         val hangUpIntent = extras.getParcelable("android.hangUpIntent", PendingIntent::class.java)
         // Use the original executable intent, including LINE's semanticAction=0 case.
         val sourceHangUp = notification.actions.orEmpty().firstOrNull { action ->

@@ -92,6 +92,7 @@ internal fun AppsSection(
     onOpenTaiwanTaxiDebug: () -> Unit,
     onOpenUberDebug: () -> Unit,
     onOpenBoltDebug: () -> Unit,
+    onOpenLineDiagnostics: () -> Unit,
     onOpenLineDebug: () -> Unit,
     onOpenCitymapperDebug: () -> Unit,
     onOpenUberEatsDebug: () -> Unit,
@@ -398,6 +399,7 @@ internal fun AppsSection(
                                     onAppEnabledChange(AppReminderPreferences.App.LINE_CALL, it)
                                 },
                                 interactionEnabled = status.requiredSettingsComplete,
+                                onOpenDiagnostics = onOpenLineDiagnostics,
                                 onOpenDebug = onOpenLineDebug,
                             )
                         }
